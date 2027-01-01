@@ -1,17 +1,31 @@
 import {games} from './game-registry.js';
-import {translate,getLanguage,saveLanguage,languages} from './i18n.js?v=0.2.2';
-import {wordDeck} from './words.js';
+import {translate,getLanguage,saveLanguage,languages} from './i18n.js?v=0.3.0';
+import {wordList} from './words.js?v=0.3.0';
+import {createWordCycle} from './word-cycle.js?v=0.3.0';
 import {remaining} from './round-engine.js';
-import {createMatch,startTurn,standings,answerMatch,turnFinished,finishTurn,saveMatch,loadMatch} from './match-engine.js?v=0.2.2';
+import {createMatch,startTurn,standings,answerMatch,turnFinished,finishTurn,saveMatch,loadMatch} from './match-engine.js?v=0.3.0';
 const app=document.querySelector('#app'),select=document.querySelector('#language');
 let lang=getLanguage(),timer=null,current=null,match=null,storageOK=true,draft=null;
-const memory=new Map();
+const memory=new Map(),wordCycle=createWordCycle();
 const t=key=>translate(lang,key);
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stopTimer=()=>{clearInterval(timer);timer=null};
 function chrome(){document.documentElement.lang=lang;select.value=lang;document.querySelector('#language-label').textContent=t('language');document.querySelector('#footer-text').textContent=t('footer')}
 const back=()=>'<a class="back" href="#home">← '+t('back')+'</a>';
 function persist(){if(current){memory.set(current.id,match);storageOK=saveMatch(current.id,match)}}
+function wordBankSize(){return '<p class="muted word-bank-size">'+wordList(lang).length+' '+t('bankSize')+' · '+t('noRepeats')+'</p>'}
+function markVisibleWord(){
+ const round=match?.round;if(!round||round.shownIndex===round.index)return;
+ // Older saved rounds have no language marker; their first visible card is preserved.
+ const wordLang=round.wordLang??lang;
+ wordCycle.markShown(wordLang,round.deck[round.index]);
+ match={...match,round:{...round,wordLang,shownIndex:round.index}};
+}
+function startWordRound(){
+ match=startTurn(match,wordCycle.deck(lang));
+ if(match.round){match={...match,round:{...match.round,wordLang:lang,shownIndex:-1}};markVisibleWord()}
+ persist();active();
+}
 function menu(){
  app.innerHTML='<section class="hero"><p class="eyebrow">PartyGames</p><h1>'+t('hero')+'</h1><p>'+t('intro')+'</p></section><h2>'+t('games')+'</h2><section class="game-grid">'+games.map(g=>{
  const content='<div class="art" aria-hidden="true">'+g.icon+'</div><h2>'+t(g.title)+'</h2><p>'+t(g.description)+'</p><div class="card-meta">'+t(g.players)+'</div><div class="card-action">'+t(g.mode==='planned'?'soon':'play')+'<span aria-hidden="true">'+(g.mode==='planned'?'⋯':'→')+'</span></div>';
@@ -26,7 +40,7 @@ function setup(){
  const {mode,count,names,duration,target,preset}=draft,min=mode==='teams'?2:3,max=mode==='teams'?6:20;
  const presetFields=['chill','competitive'].map(value=>'<label class="preset-option"><input type="radio" name="preset" value="'+value+'"'+(preset===value?' checked':'')+'><span><strong>'+t(value)+'</strong><span class="preset-details">'+t(value+'Desc')+'</span></span></label>').join('');
  const nameFields=Array.from({length:count},(_,i)=>'<label class="name-field"><span>'+esc(defaultName(mode,i))+'</span><input id="name-'+i+'" maxlength="40" type="text" placeholder="'+esc(defaultName(mode,i))+'" value="'+esc(names[i]??'')+'"></label>').join('');
- app.innerHTML='<section class="play-area">'+back()+'<h1>'+t(current.title)+'</h1><p class="description">'+t(current.rules)+'</p><form class="play-panel" id="settings"><label class="field">'+t('matchMode')+'<select id="mode"><option value="teams"'+(mode==='teams'?' selected':'')+'>'+t('teamMode')+'</option><option value="individual"'+(mode==='individual'?' selected':'')+'>'+t('individualMode')+'</option></select></label><p class="muted rule-note">'+t(mode==='teams'?'teamRule':'individualRule')+' '+t('matchRule')+'</p><fieldset class="preset-group"><legend>'+t('preset')+'</legend>'+presetFields+'</fieldset><label class="field">'+t(mode==='teams'?'teamCount':'playerCount')+'<select id="count">'+Array.from({length:max-min+1},(_,i)=>min+i).map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+'</option>').join('')+'</select></label><div class="name-grid">'+nameFields+'</div><div class="settings-grid"><label class="field">'+t('target')+'<input type="number" id="target" min="1" max="999" step="1" required value="'+target+'"></label><label class="field">'+t('duration')+'<select id="duration">'+[30,60,90,120].map(s=>'<option value="'+s+'"'+(s===duration?' selected':'')+'>'+s+' '+t('seconds')+'</option>').join('')+'</select></label></div><button class="action wide" type="submit">'+t('createMatch')+'</button></form></section>';
+ app.innerHTML='<section class="play-area">'+back()+'<h1>'+t(current.title)+'</h1><p class="description">'+t(current.rules)+'</p>'+wordBankSize()+'<form class="play-panel" id="settings"><label class="field">'+t('matchMode')+'<select id="mode"><option value="teams"'+(mode==='teams'?' selected':'')+'>'+t('teamMode')+'</option><option value="individual"'+(mode==='individual'?' selected':'')+'>'+t('individualMode')+'</option></select></label><p class="muted rule-note">'+t(mode==='teams'?'teamRule':'individualRule')+' '+t('matchRule')+'</p><fieldset class="preset-group"><legend>'+t('preset')+'</legend>'+presetFields+'</fieldset><label class="field">'+t(mode==='teams'?'teamCount':'playerCount')+'<select id="count">'+Array.from({length:max-min+1},(_,i)=>min+i).map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+'</option>').join('')+'</select></label><div class="name-grid">'+nameFields+'</div><div class="settings-grid"><label class="field">'+t('target')+'<input type="number" id="target" min="1" max="999" step="1" required value="'+target+'"></label><label class="field">'+t('duration')+'<select id="duration">'+[30,60,90,120].map(s=>'<option value="'+s+'"'+(s===duration?' selected':'')+'>'+s+' '+t('seconds')+'</option>').join('')+'</select></label></div><button class="action wide" type="submit">'+t('createMatch')+'</button></form></section>';
  const el=id=>app.querySelector('#'+id);
  function capture(){draft.names=Array.from({length:count},(_,i)=>el('name-'+i).value);draft.duration=Number(el('duration').value);draft.target=Number(el('target').value)||60;draft.preset=app.querySelector('input[name="preset"]:checked').value}
  el('mode').onchange=()=>{capture();draft.mode=el('mode').value;draft.count=draft.mode==='teams'?2:3;draft.names=[];setup()};
@@ -55,7 +69,7 @@ function lobby(){
  const headline=winner?'<div class="victory"><div class="trophy" aria-hidden="true">🏆</div><p>'+t('winHint')+'</p><h1>'+t(match.winners.length===1?'winner':'winners')+': '+match.winners.map(i=>esc(match.participants[i].name)).join(' · ')+'</h1></div>':'<div class="turn-ready"><p class="eyebrow">'+t('roundNumber')+' '+(match.history.length+1)+'</p><h1>'+t(last?'nextTurn':'currentTurn')+': '+esc(actor.name)+'</h1><p class="description">'+t('turnReady')+'</p></div>';
  app.innerHTML='<section class="play-area">'+back()+'<h2 class="game-title">'+t(current.title)+'</h2><div class="play-panel">'+result+headline+(winner?'':'<button class="action wide end-round" id="start">'+t('startTurn')+'</button>')+'</div><div class="play-panel">'+leaderboard()+history()+'</div><button class="action secondary wide end-round" id="reset">'+t('newMatch')+'</button></section>';
  app.querySelector('#reset').onclick=()=>{if(confirm(t('resetConfirm'))){match=null;draft=defaultDraft();persist();setup()}};
- if(!winner)app.querySelector('#start').onclick=()=>{match=startTurn(match,wordDeck(lang));persist();active()};
+ if(!winner)app.querySelector('#start').onclick=startWordRound;
 }
 function finish(){if(!match?.round)return;stopTimer();match=finishTurn(match);persist();lobby()}
 function tick(){
@@ -69,12 +83,13 @@ function answer(correct){
  if(turnFinished(match)){finish();return}
  const next=answerMatch(match,correct);
  if(next===match)return;
- match=next;persist();if(turnFinished(match)){finish();return}
+ match=next;if(turnFinished(match)){finish();return}markVisibleWord();persist();
  app.querySelector('#word').textContent=match.round.deck[match.round.index];app.querySelector('#score').textContent=signed(match.round.points[match.turn]);app.querySelector('#round-counts').textContent=t('turnScore')+': '+match.round.correct+' · '+t('skipped')+': '+match.round.skipped;
  app.querySelector('#live-ranking').innerHTML=leaderboard();
 }
 function active(){
  stopTimer();if(turnFinished(match)){finish();return}
+ markVisibleWord();persist();
  const actor=match.participants[match.turn],round=match.round;
  app.innerHTML='<section class="play-area">'+back()+'<h2 class="game-title">'+t(current.title)+'</h2><div class="play-panel"><p class="eyebrow">'+t('roundNumber')+' '+(match.history.length+1)+' · '+esc(actor.name)+'</p><div class="round-header"><span>'+t('pointsEarned')+' <strong id="score">'+signed(round.points[match.turn])+'</strong></span><span class="clock" id="clock" aria-label="'+t('remaining')+'">'+remaining(round)+'s</span></div><p class="muted round-counts" id="round-counts">'+t('turnScore')+': '+round.correct+' · '+t('skipped')+': '+round.skipped+'</p><div class="progress" aria-hidden="true"><span id="bar"></span></div><div class="word" id="word" aria-live="polite">'+esc(round.deck[round.index])+'</div><div class="controls"><button id="skip" class="action secondary">'+t('skip')+(match.preset==='competitive'?' −1':' (0)')+'</button><button id="correct" class="action">'+t('correct')+'</button></div><button id="finish" class="action secondary wide end-round">'+t('finish')+'</button></div><div class="play-panel" id="live-ranking">'+leaderboard()+'</div></section>';
  app.querySelector('#skip').onclick=()=>answer(false);app.querySelector('#correct').onclick=()=>answer(true);app.querySelector('#finish').onclick=finish;tick();if(match?.round)timer=setInterval(tick,200);

@@ -24,3 +24,11 @@ const presetTranslations={
  en:{preset:'Scoring rules',chill:'Chill',chillDesc:'Correct +1 · Skip 0. Play for fun.',competitive:'Competitive',competitiveDesc:'Correct +1 · Skip −1. Competitive play.'}
 };
 for(const lang of languages)Object.assign(dictionary[lang],presetTranslations[lang]);
+
+const bankTranslations={
+ ru:{bankSize:'слов и фраз',noRepeats:'без повторов до исчерпания словаря'},
+ uk:{bankSize:'слів і фраз',noRepeats:'без повторів до вичерпання словника'},
+ de:{bankSize:'Begriffe und Ausdrücke',noRepeats:'keine Wiederholung bis der Vorrat erschöpft ist'},
+ en:{bankSize:'words and phrases',noRepeats:'no repeats until the bank is exhausted'}
+};
+for(const lang of languages)Object.assign(dictionary[lang],bankTranslations[lang]);
