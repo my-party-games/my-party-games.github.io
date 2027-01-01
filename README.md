@@ -65,3 +65,8 @@ The YouTube video quiz is removed from the live site. The local-file Guess the M
 
 ## Version 0.9.0 — Drawing Telephone
 A single-device pass-and-play chain for 3–12 participants. Each person sees only the preceding phrase or drawing, with a privacy handoff before the next turn. Alternate text with a single monochrome, square touch-friendly canvas (undo last stroke and clear). In-progress and up to 8 completed chains are saved in local browser storage if available. Reveal the chain in order or all at once, and download the complete story as a PNG. An even number of players ends on a drawing; an odd number ends on a phrase. No external API or uploaded content.
+
+## Version 0.10.0 — Back in time
+Original text-only nostalgia quiz: 48 questions in Russian, Ukrainian, German and English, split across the 1990s and 2000s and six topics. Solo or 2–6 teams on one device; multiple choice or manually judged open answers; optional per-question timer. Each team gets the same number of unique questions, reduced automatically when a filter yields a small pool. A session is held in memory; leaving the game or reloading resets it. No API, external images, audio or server required.
+
+Reference material for the initial question bank includes Nintendo's corporate history, PlayStation's official history, Apple's 2001 iPod and 2007 iPhone announcements, Pixar's studio history, Bandai Namco's Tamagotchi history, the Ukrainian presidential mission's 1996 currency history, and FIFA's 2006 World Cup archive.
