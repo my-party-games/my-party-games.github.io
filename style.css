@@ -20,3 +20,6 @@ input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--b
 
 /* Open-answer cinema mode */
 .cinema-open-prompt{margin:0;text-align:center;padding:8px 0}.cinema-open-answer{background:#d8f67612;border:1px solid #d8f67655;border-radius:14px;text-align:center;padding:18px 12px}.cinema-open-answer span{font-size:clamp(23px,5vw,36px);line-height:1.2;overflow-wrap:anywhere}.cinema-panel button[hidden]{display:none}
+
+.cinema-team-ranking{margin-top:18px}.cinema-team-ranking .ranking td:first-child,.cinema-team-ranking .ranking th:first-child{width:auto;overflow-wrap:anywhere}.cinema-panel .round-header>span:first-child{min-width:0;overflow-wrap:anywhere}.cinema-team-ranking .ranking td.number{width:72px}
+.cinema-team-table td:first-child,.cinema-team-table th:first-child{width:auto;overflow-wrap:anywhere}
