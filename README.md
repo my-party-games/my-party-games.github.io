@@ -39,3 +39,8 @@ Select Settings → Pages → Deploy from a branch → main → / (root). All pa
 add word categories and difficulty filters; original association game; optional synced multiplayer rooms (will require a separate backend).
 
 This independent project uses original vocabulary and visuals, and is not affiliated with any commercial board game.
+
+## Version 0.5.0 — Guess the Movie
+- Independent game in the existing catalog; four localized interfaces, four answer choices, one point per correct answer, optional per-question timer, end score.
+- Five openly reusable film stills from Wikimedia Commons (public domain or CC BY 3.0). Each answer reveals the media source and license. Images load directly from Wikimedia, not GitHub.
+- Optional TMDB test mode: enter your own v3 API key or v4 read token each session; no key is committed or persisted. Choose films/animation, decade, and quiz length. The API returns movie names and language-neutral backdrops instead of posters. Third-party rights and TMDB terms apply; use only with permission. Text-free imagery cannot be guaranteed from metadata alone. Live TMDB requests require a valid credential and network access. No shared production key or multiplayer backend is configured.
