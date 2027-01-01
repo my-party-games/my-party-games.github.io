@@ -16,10 +16,21 @@ input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--b
 .tmdb-credits{display:flex;align-items:center;gap:12px;margin:14px 0}.tmdb-credits img{height:auto;display:block}
 
 /* Film catalog filters */
-.cinema-filters{margin:22px 0;padding:16px;border:1px solid var(--border);border-radius:16px;min-width:0}.cinema-filters legend{color:var(--lime);font-weight:750;padding:0 6px}.cinema-filters .field:first-of-type{margin-top:5px}.cinema-filters .field:last-of-type{margin-bottom:10px}.cinema-years[hidden],.cinema-years label[hidden]{display:none}.cinema-years .field{margin:0 0 7px}.cinema-years:has(label[hidden]){grid-template-columns:1fr}.cinema-filters .rule-note{margin-top:8px;margin-bottom:0}
+.cinema-filters{margin:22px 0;padding:16px;border:1px solid var(--border);border-radius:16px;min-width:0}.cinema-filters legend{color:var(--lime);font-weight:750;padding:0 6px}.cinema-filters > .field:first-of-type{margin-top:5px}.cinema-filters > .field:last-of-type{margin-bottom:10px}.cinema-years[hidden],.cinema-years label[hidden]{display:none}.cinema-years .field{margin:0 0 7px}.cinema-years:has(label[hidden]){grid-template-columns:1fr}.cinema-filters .rule-note{margin-top:8px;margin-bottom:0}
 
 /* Open-answer cinema mode */
 .cinema-open-prompt{margin:0;text-align:center;padding:8px 0}.cinema-open-answer{background:#d8f67612;border:1px solid #d8f67655;border-radius:14px;text-align:center;padding:18px 12px}.cinema-open-answer span{font-size:clamp(23px,5vw,36px);line-height:1.2;overflow-wrap:anywhere}.cinema-panel button[hidden]{display:none}
 
 .cinema-team-ranking{margin-top:18px}.cinema-team-ranking .ranking td:first-child,.cinema-team-ranking .ranking th:first-child{width:auto;overflow-wrap:anywhere}.cinema-panel .round-header>span:first-child{min-width:0;overflow-wrap:anywhere}.cinema-team-ranking .ranking td.number{width:72px}
 .cinema-team-table td:first-child,.cinema-team-table th:first-child{width:auto;overflow-wrap:anywhere}
+
+/* Align the cinema settings on narrow screens and contain long select options. */
+#cinema-form,.cinema-filters,.cinema-filters .settings-grid,.cinema-filters .name-grid{min-width:0;max-width:100%}
+.cinema-filters{width:100%;min-inline-size:0}
+#cinema-form .field,#cinema-form .name-field{min-width:0;grid-template-columns:minmax(0,1fr)}
+#cinema-form .field>select,#cinema-form .field>input,#cinema-form .name-field>input{width:100%;min-width:0;max-width:100%;height:46px;padding:10px 12px;border-radius:11px}
+#cinema-form .field>select{padding-right:30px;text-overflow:ellipsis}
+.cinema-filters .settings-grid{align-items:end;margin:16px 0 10px}
+.cinema-filters .settings-grid>.field{margin:0}
+.cinema-filters .cinema-years{margin:0 0 7px}
+@media(max-width:350px){.cinema-filters .settings-grid{grid-template-columns:minmax(0,1fr);gap:12px}}
