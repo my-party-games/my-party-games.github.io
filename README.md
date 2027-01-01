@@ -1,2 +1,33 @@
-# party-games
-PartyGames — modular multilingual browser games for friends and families
+# PartyGames
+
+A standalone, multilingual site for party games on one shared phone, tablet or computer. No accounts, server or build step.
+
+## Version 0.1
+- Charades (Крокодил): act out original prompt words.
+- Explain the word: describe original vocabulary without saying the target word.
+- Association chain: original team-association concept; planned, not playable yet.
+- Russian, Ukrainian, German and English interface and vocabulary.
+- Adjustable timed rounds (30, 60, 90, 120 seconds), correct/skip controls and round scores.
+- Starter vocabulary of 48 words per language. Language choice is stored locally.
+
+## Development
+Run `python3 -m http.server 8000` in the project directory and open http://localhost:8000. JavaScript modules require HTTP rather than opening index.html directly. Run `npm test` (Node.js 18+); no dependencies need installation.
+
+## Structure
+- `index.html`, `style.css`: general layout and responsive design
+- `app.js`: menu, routing, game screens and timer lifecycle
+- `i18n.js`: translations and language settings
+- `words.js`: shared original word bank
+- `game-registry.js`: list of games
+- `game-*.js`: individual game definitions and reusable round logic
+- `round.test.js`: automated smoke tests
+
+Add a game module, register it in the registry, add translations, and implement a new mode in the router if needed.
+
+## GitHub Pages
+Select Settings → Pages → Deploy from a branch → main → / (root). All paths are relative, so the site also works under /party-games/.
+
+## Roadmap
+Expand word banks and categories; team names and cumulative scoring; original association game; optional synced multiplayer rooms (will require a separate backend).
+
+This independent project uses original vocabulary and visuals, and is not affiliated with any commercial board game.
