@@ -97,3 +97,31 @@ test('multiple-choice timer remains automatic and open reveal cannot affect it',
 test('all four languages have the open-answer labels',()=>{
  for(const lang of languages)for(const key of ['cinemaAnswerMode','cinemaChoiceMode','cinemaOpenMode','cinemaSpeak','cinemaReveal','cinemaMarkCorrect','cinemaMarkWrong','cinemaTimeUpOpen'])assert.notEqual(translate(lang,key),key);
 });
+
+import {createCinemaMatch,beginCinemaTurn,scoreCinemaTurn,finishCinemaTurn,cinemaStandings} from './cinema-team.js';
+test('cinema teams rotate and winner is decided only after an equal cycle',()=>{
+ let m=createCinemaMatch({names:['A','B','C'],target:2,duration:60});
+ m=beginCinemaTurn(m);m=scoreCinemaTurn(m,true);m=scoreCinemaTurn(m,true);
+ assert.equal(m.teams[0].score,2);assert.equal(m.round.points,2);assert.deepEqual(m.winners,[]);
+ m=finishCinemaTurn(m);assert.equal(m.turn,1);assert.deepEqual(m.winners,[]);
+ m=beginCinemaTurn(m);for(let i=0;i<3;i++)m=scoreCinemaTurn(m,true);
+ m=finishCinemaTurn(m);assert.equal(m.turn,2);assert.deepEqual(m.winners,[]);
+ m=beginCinemaTurn(m);m=scoreCinemaTurn(m,false);m=finishCinemaTurn(m);
+ assert.deepEqual(m.winners,[1]);assert.equal(cinemaStandings(m)[0].score,3);
+ assert.equal(beginCinemaTurn(m),m);assert.equal(scoreCinemaTurn(m,true),m);
+});
+test('a same-score final cycle is a tie, and scoring is disabled outside a turn',()=>{
+ let m=createCinemaMatch({names:['A','B'],target:1,duration:30});
+ assert.equal(scoreCinemaTurn(m,true),m);
+ for(let i=0;i<2;i++){m=beginCinemaTurn(m);m=scoreCinemaTurn(m,true);m=finishCinemaTurn(m)}
+ assert.deepEqual(m.winners,[0,1]);assert.equal(m.history.length,2);
+});
+test('team TMDB refill excludes used IDs and accepts a partial pool of four or more',async()=>{
+ const items=Array.from({length:10},(_,i)=>({id:i+1,title:'Film '+i,backdrop_path:'/test.jpg',release_date:'1999-01-01'}));
+ const fake=async(url)=>({ok:true,json:async()=>url.pathname.endsWith('/discover/movie')?{total_pages:1,results:items}:{backdrops:[{iso_639_1:null,width:1000,file_path:'/clean.jpg'}]}});
+ const pool=await fetchFilmPool({credential:'token',lang:'en',count:16,excludeIds:[1,2,3,4,5],allowPartial:true,fetcher:fake});
+ assert.equal(pool.length,5);assert.ok(pool.every(f=>f.id>5));
+});
+test('team cinema labels translated in four languages',()=>{
+ for(const lang of languages)for(const key of ['cinemaSolo','cinemaTeamRules','cinemaTeamDemo','cinemaTeamTimeUp','cinemaTeamEndTurn','cinemaTeamEmpty','cinemaTeamRetry','cinemaTeamStopped','cinemaTeamEndConfirm'])assert.notEqual(translate(lang,key),key);
+});
