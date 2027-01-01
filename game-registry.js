@@ -4,4 +4,5 @@ import associations from './game-associations.js';
 import cinema from './game-cinema.js';
 import music from './game-music.js';
 import telephone from './game-telephone.js';
-export const games=[charades,explain,associations,cinema,music,telephone];
+import nostalgia from './game-nostalgia.js?v=0.10.0';
+export const games=[charades,explain,associations,cinema,music,telephone,nostalgia];
