@@ -8,3 +8,5 @@ input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--b
 
 /* Scoring presets */
 .preset-group{min-width:0;border:0;padding:0;margin:20px 0;display:grid;gap:8px}.preset-group legend{padding:0 0 8px;color:var(--muted);font-weight:600}.preset-option{display:flex;align-items:flex-start;gap:12px;padding:13px;border:1px solid var(--border);border-radius:12px;cursor:pointer;background:var(--bg)}.preset-option:has(input:checked){border-color:var(--lime);background:#d8f67610}.preset-option input{width:18px;height:18px;flex-shrink:0;margin:3px 0 0;accent-color:var(--lime)}.preset-option>span{display:grid;gap:4px;min-width:0}.preset-details{font-size:13px;line-height:1.45;color:var(--muted)}.round-counts{margin:4px 0 0;font-size:13px}
+
+.final-cycle{margin:12px 0 0;padding:12px;border:1px solid #d8f67644;border-radius:12px;background:#d8f67618;color:var(--lime);font-weight:650}

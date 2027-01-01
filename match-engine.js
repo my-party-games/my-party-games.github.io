@@ -17,18 +17,21 @@ export function standings(match,includePending=true){
 export function targetReached(match){return standings(match).some(p=>p.score>=match.target)}
 export function answerMatch(match,correct,now=Date.now()){
  const {round,turn}=match;
- if(!round||isFinished(round,now)||targetReached(match))return match;
+ if(!round||isFinished(round,now))return match;
  const next=advance(round,correct,now),points=[...round.points];
  points[turn]+=correct?1:match.preset==='competitive'?-1:0;
  return {...match,round:{...next,points}};
 }
-export function turnFinished(match,now=Date.now()){return Boolean(match.round&&(isFinished(match.round,now)||targetReached(match)))}
+export function turnFinished(match,now=Date.now()){return Boolean(match.round&&(isFinished(match.round,now)))}
 export function finishTurn(match){
  if(!match.round)return match;
  const {round,turn}=match,participants=match.participants.map(p=>({...p,score:p.score+round.points[p.id]}));
- const winners=participants.filter(p=>p.score>=match.target).map(p=>p.id);
+ const nextTurn=(turn+1)%participants.length;
+ // Only decide the result after every participant has had the same number of turns.
+ const highest=Math.max(...participants.map(p=>p.score));
+ const winners=nextTurn===0&&highest>=match.target?participants.filter(p=>p.score===highest).map(p=>p.id):[];
  const record={turn,correct:round.correct,skipped:round.skipped,points:[...round.points]};
- return {...match,participants,winners,round:null,history:[...match.history,record],turn:winners.length?turn:(turn+1)%participants.length};
+ return {...match,participants,winners,round:null,history:[...match.history,record],turn:winners.length?turn:nextTurn};
 }
 export function saveMatch(game,match,storage){
  try{storage??=globalThis.localStorage;if(match)storage.setItem('partygames.match.v1.'+game,JSON.stringify(match));else storage.removeItem('partygames.match.v1.'+game);return true}catch{return false}

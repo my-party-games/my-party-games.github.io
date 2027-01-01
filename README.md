@@ -2,13 +2,13 @@
 
 A standalone, multilingual site for party games on one shared phone, tablet or computer. No accounts, server or build step.
 
-## Version 0.3.0
+## Version 0.3.1
 - Charades (Крокодил): act out original prompt words.
 - Explain the word: describe original vocabulary without saying the target word.
 - Association chain: original team-association concept; planned, not playable yet.
 - Russian, Ukrainian, German and English interface and vocabulary.
 - Adjustable timed rounds (30, 60, 90, 120 seconds), correct/skip controls and round scores.
-- Competitive matches: 2–6 teams or 3–20 individual players; custom names, configurable target score (default 60), rotating turns, cumulative standings, round history and automatic winner detection. In individual mode, each correct guess earns one point for the current presenter only; no guesser selection is required. Match state is saved locally per game.
+- Competitive matches: 2–6 teams or 3–20 individual players; custom names, configurable target score (default 60), rotating turns, cumulative standings, round history and automatic winner detection at the end of a full cycle of turns once the target is reached. The highest score wins; equal highest scores are shared wins. Rounds never stop early merely because the target is reached. In individual mode, each correct guess earns one point for the current presenter only; no guesser selection is required. Match state is saved locally per game.
 - Scoring presets: Chill (no skip penalty) and Competitive (−1 per skip, negative scores allowed). Both work for teams and individual games. Existing matches keep the Chill rules.
 - 458 original words and phrases per language (48 starter entries and 410 new concepts). Language choice is stored locally. Both word games share per-language history of displayed cards on the same browser and device until the full bank has been seen. New matches do not reset this history; after a full cycle it starts again.
 
@@ -35,6 +35,6 @@ Append a unique concept as a new pipe-separated line in `word-bank.js`: Russian 
 Select Settings → Pages → Deploy from a branch → main → / (root). All paths are relative, so the site also works under /party-games/.
 
 ## Roadmap
-Add word categories and difficulty filters; original association game; optional synced multiplayer rooms (will require a separate backend).
+Expand the original multilingual bank to at least 5,000 concepts, words and phrases; add word categories and difficulty filters; original association game; optional synced multiplayer rooms (will require a separate backend).
 
 This independent project uses original vocabulary and visuals, and is not affiliated with any commercial board game.

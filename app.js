@@ -1,9 +1,9 @@
 import {games} from './game-registry.js';
-import {translate,getLanguage,saveLanguage,languages} from './i18n.js?v=0.3.0';
-import {wordList} from './words.js?v=0.3.0';
-import {createWordCycle} from './word-cycle.js?v=0.3.0';
+import {translate,getLanguage,saveLanguage,languages} from './i18n.js?v=0.3.1';
+import {wordList} from './words.js?v=0.3.1';
+import {createWordCycle} from './word-cycle.js?v=0.3.1';
 import {remaining} from './round-engine.js';
-import {createMatch,startTurn,standings,answerMatch,turnFinished,finishTurn,saveMatch,loadMatch} from './match-engine.js?v=0.3.0';
+import {createMatch,startTurn,standings,targetReached,answerMatch,turnFinished,finishTurn,saveMatch,loadMatch} from './match-engine.js?v=0.3.1';
 const app=document.querySelector('#app'),select=document.querySelector('#language');
 let lang=getLanguage(),timer=null,current=null,match=null,storageOK=true,draft=null;
 const memory=new Map(),wordCycle=createWordCycle();
@@ -54,7 +54,7 @@ function leaderboard(){
  const isWinner=match.winners.includes(p.id),active=p.id===match.turn&&!match.winners.length;
  return '<tr class="'+(isWinner?'winner-row':active?'active-row':'')+'"><td class="rank">'+rank+'</td><td><span class="participant"><span class="team-dot" style="--team-color:var(--team-'+(p.id%6)+')"></span><span>'+esc(p.name)+'</span>'+(isWinner?'<span aria-label="'+t('winner')+'"> 🏆</span>':'')+'</span><span class="score-track"><i style="width:'+Math.max(0,Math.min(100,p.score/match.target*100))+'%"></i></span></td><td class="number">'+p.score+'</td></tr>';
  }).join('');
- return '<section class="ranking"><div class="ranking-heading"><h2>'+t('leaderboard')+'</h2><span class="target-pill">'+t(match.preset??'chill')+' · '+t('goal')+': '+match.target+'</span></div><table><thead><tr><th scope="col">'+t('place')+'</th><th scope="col">'+t(match.mode==='teams'?'team':'player')+'</th><th scope="col" class="number">'+t('score')+'</th></tr></thead><tbody>'+markup+'</tbody></table><p class="muted storage-notice">'+t(storageOK?'saved':'notSaved')+'</p></section>';
+ return '<section class="ranking"><div class="ranking-heading"><h2>'+t('leaderboard')+'</h2><span class="target-pill">'+t(match.preset??'chill')+' · '+t('goal')+': '+match.target+'</span></div><table><thead><tr><th scope="col">'+t('place')+'</th><th scope="col">'+t(match.mode==='teams'?'team':'player')+'</th><th scope="col" class="number">'+t('score')+'</th></tr></thead><tbody>'+markup+'</tbody></table>'+(!match.winners.length&&targetReached(match)?'<p class="muted final-cycle" role="status">'+t('finalCycle')+'</p>':'')+'<p class="muted storage-notice">'+t(storageOK?'saved':'notSaved')+'</p></section>';
 }
 function history(){
  if(!match.history.length)return '';
@@ -66,7 +66,7 @@ function history(){
 function lobby(){
  stopTimer();const last=match.history.at(-1),winner=match.winners.length>0,actor=match.participants[match.turn];
  const result=last?'<div class="last-round"><span>'+t('result')+' · '+esc(match.participants[last.turn].name)+'</span><strong>'+signed(last.points[last.turn])+'</strong><span>'+t('skipped')+': '+last.skipped+'</span></div>':'';
- const headline=winner?'<div class="victory"><div class="trophy" aria-hidden="true">🏆</div><p>'+t('winHint')+'</p><h1>'+t(match.winners.length===1?'winner':'winners')+': '+match.winners.map(i=>esc(match.participants[i].name)).join(' · ')+'</h1></div>':'<div class="turn-ready"><p class="eyebrow">'+t('roundNumber')+' '+(match.history.length+1)+'</p><h1>'+t(last?'nextTurn':'currentTurn')+': '+esc(actor.name)+'</h1><p class="description">'+t('turnReady')+'</p></div>';
+ const headline=winner?'<div class="victory"><div class="trophy" aria-hidden="true">🏆</div><p>'+t(match.winners.length===1?'winHint':'tieHint')+'</p><h1>'+t(match.winners.length===1?'winner':'winners')+': '+match.winners.map(i=>esc(match.participants[i].name)).join(' · ')+'</h1></div>':'<div class="turn-ready"><p class="eyebrow">'+t('roundNumber')+' '+(match.history.length+1)+'</p><h1>'+t(last?'nextTurn':'currentTurn')+': '+esc(actor.name)+'</h1><p class="description">'+t('turnReady')+'</p></div>';
  app.innerHTML='<section class="play-area">'+back()+'<h2 class="game-title">'+t(current.title)+'</h2><div class="play-panel">'+result+headline+(winner?'':'<button class="action wide end-round" id="start">'+t('startTurn')+'</button>')+'</div><div class="play-panel">'+leaderboard()+history()+'</div><button class="action secondary wide end-round" id="reset">'+t('newMatch')+'</button></section>';
  app.querySelector('#reset').onclick=()=>{if(confirm(t('resetConfirm'))){match=null;draft=defaultDraft();persist();setup()}};
  if(!winner)app.querySelector('#start').onclick=startWordRound;

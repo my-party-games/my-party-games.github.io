@@ -1,4 +1,4 @@
-import {wordList,wordDeck} from './words.js?v=0.3.0';
+import {wordList,wordDeck} from './words.js?v=0.3.1';
 
 // Shared per-language history for both word games. Only words actually
 // displayed are counted, not unseen cards reserved in a round's deck.
