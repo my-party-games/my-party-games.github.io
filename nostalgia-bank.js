@@ -1,3 +1,4 @@
+import {expandedNostalgia} from './nostalgia-expanded.js?v=0.11.0';
 // Original questions. The first option is correct; presentation shuffles options.
 // Language order: Russian, Ukrainian, German, English. Shared names stay unchanged.
 const rows=[
@@ -51,5 +52,6 @@ const rows=[
 [0,'ukraine','Какой город принимал Евровидение в 2005 году?|Яке місто приймало Євробачення 2005 року?|Welche Stadt war 2005 Gastgeberin des ESC?|Which city hosted Eurovision in 2005?','Киев|Київ|Kyjiw|Kyiv','Львов|Львів|Lwiw|Lviv','Одесса|Одеса|Odesa|Odesa','Харьков|Харків|Charkiw|Kharkiv']
 ];
 const languageIndex={ru:0,uk:1,de:2,en:3};
-export const nostalgiaBank=rows.map(([decade,category,question,...options],id)=>({id,decade:decade===90?'1990':'2000',category,question,options}));
+const originalSubjects={0:'tech:Windows 95',2:'tech:ICQ',3:'tech:Netscape Navigator',4:'tech:iPod (1st generation)',6:'tech:Nokia 3310',7:'tech:Skype',8:'tech:Nintendo 64 (Japan)',9:'tech:Game Boy Color',12:'tech:Nintendo DS',13:'tech:Nintendo Wii',15:'tech:PSP (Japan)',34:'culture:Friends',35:'culture:Pokémon (anime)',37:'culture:Lost',39:'culture:House M.D.'};
+export const nostalgiaBank=[...rows.map(([decade,category,question,...options],id)=>({decade:decade===90?'1990':'2000',category,subject:originalSubjects[id],question,options})),...expandedNostalgia()].map((q,id)=>({...q,id}));
 export function localizeNostalgia(value,lang){const variants=value.split('|');return variants[languageIndex[lang]??0]??variants[0]}
