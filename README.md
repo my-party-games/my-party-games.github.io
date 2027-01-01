@@ -62,3 +62,6 @@ Choose audio files supplied by the player directly from the device. Files are ne
 
 ## Version 0.8.1
 The YouTube video quiz is removed from the live site. The local-file Guess the Melody remains available.
+
+## Version 0.9.0 — Drawing Telephone
+A single-device pass-and-play chain for 3–12 participants. Each person sees only the preceding phrase or drawing, with a privacy handoff before the next turn. Alternate text with a single monochrome, square touch-friendly canvas (undo last stroke and clear). In-progress and up to 8 completed chains are saved in local browser storage if available. Reveal the chain in order or all at once, and download the complete story as a PNG. An even number of players ends on a drawing; an odd number ends on a phrase. No external API or uploaded content.
