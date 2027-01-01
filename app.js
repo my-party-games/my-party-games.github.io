@@ -1,9 +1,9 @@
 import {games} from './game-registry.js';
-import {translate,getLanguage,saveLanguage,languages} from './i18n.js?v=0.3.2';
-import {wordList,promptTypes} from './words.js?v=0.3.2';
-import {createWordCycle} from './word-cycle.js?v=0.3.2';
+import {translate,getLanguage,saveLanguage,languages} from './i18n.js?v=0.4.0';
+import {wordList,promptTypes} from './words.js?v=0.4.0';
+import {createWordCycle} from './word-cycle.js?v=0.4.0';
 import {remaining} from './round-engine.js';
-import {createMatch,startTurn,standings,targetReached,answerMatch,turnFinished,finishTurn,saveMatch,loadMatch} from './match-engine.js?v=0.3.2';
+import {createMatch,startTurn,standings,targetReached,answerMatch,turnFinished,finishTurn,saveMatch,loadMatch} from './match-engine.js?v=0.4.0';
 const app=document.querySelector('#app'),select=document.querySelector('#language');
 let lang=getLanguage(),timer=null,current=null,match=null,storageOK=true,draft=null;
 const memory=new Map(),wordCycle=createWordCycle();
