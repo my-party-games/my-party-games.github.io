@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeQuestions,createQuiz,answerQuiz,nextQuiz,skipUnavailable} from './cinema-engine.js';
 import {demoFilms} from './cinema-demo.js';
-import {fetchFilmPool} from './cinema-api.js';
+import {fetchFilmPool,buildCinemaParams,filmGenres,cinemaCategories} from './cinema-api.js';
+import {translate,languages} from './i18n.js';
 const films=demoFilms.map(f=>({...f,title:f.titles.en}));
 test('questions are unique and have four distinct options including answer',()=>{
  const qs=makeQuestions([...films,films[0]],5);
@@ -20,7 +21,45 @@ test('API client sends genre, language, dates, filters non-language backdrops an
   calls.push({url,options});
   return {ok:true,json:async()=>url.pathname.endsWith('/discover/movie')?{total_pages:1,results:Array.from({length:8},(_,i)=>({id:i+1,title:'Film '+i,backdrop_path:'/test.jpg',release_date:'1999-01-01'}))}:{backdrops:[{iso_639_1:'en',width:1000,file_path:'/title.jpg'},{iso_639_1:null,width:1000,file_path:'/clean.jpg'}]}};
  };
- const pool=await fetchFilmPool({credential:'token',lang:'uk',genre:'animation',decade:'1990',count:5,fetcher:fake});
+ const pool=await fetchFilmPool({credential:'token',lang:'uk',media:'animation',period:'1990',count:5,fetcher:fake});
  assert.equal(pool.length,8);assert.ok(pool.every(f=>f.image.endsWith('/clean.jpg')));assert.equal(calls[0].url.searchParams.get('with_genres'),'16');assert.equal(calls[0].url.searchParams.get('language'),'uk-UA');assert.equal(calls[0].url.searchParams.get('primary_release_date.lte'),'1999-12-31');assert.equal(calls[0].options.headers.Authorization,'Bearer token');
 });
-test('invalid API credential yields actionable error',async()=>assert.rejects(fetchFilmPool({credential:'bad',lang:'en',genre:'any',decade:'any',count:5,fetcher:async()=>({ok:false,status:401})}),{message:'authError'}));
+test('invalid API credential yields actionable error',async()=>assert.rejects(fetchFilmPool({credential:'bad',lang:'en',media:'any',period:'any',count:5,fetcher:async()=>({ok:false,status:401})}),{message:'authError'}));
+
+const now=new Date(2027,0,1,18);
+test('released is the default and current date is inclusive; upcoming starts tomorrow',()=>{
+ const released=buildCinemaParams({now});
+ assert.equal(released['primary_release_date.lte'],'2027-01-01');
+ assert.equal(released['primary_release_date.gte'],undefined);
+ const upcoming=buildCinemaParams({now,release:'upcoming'});
+ assert.equal(upcoming['primary_release_date.gte'],'2027-01-02');
+ assert.equal(upcoming['vote_count.gte'],undefined);
+ const all=buildCinemaParams({now,release:'all'});
+ assert.equal(all['primary_release_date.lte'],undefined);
+ assert.equal(all['primary_release_date.gte'],undefined);
+});
+test('date and type/genre filters combine; exact year and inclusive custom range',()=>{
+ const p=buildCinemaParams({now,media:'animation',genre:'35',period:'year',yearFrom:'2020',category:'hits'});
+ assert.equal(p.with_genres,'16,35');assert.equal(p.sort_by,'vote_count.desc');
+ assert.equal(p['primary_release_date.gte'],'2020-01-01');assert.equal(p['primary_release_date.lte'],'2020-12-31');
+ const q=buildCinemaParams({now,media:'film',genre:'28',period:'range',yearFrom:2025,yearTo:2028});
+ assert.equal(q.without_genres,16);assert.equal(q.with_genres,'28');assert.equal(q['primary_release_date.lte'],'2027-01-01');
+ const r=buildCinemaParams({now,release:'all',period:'range',yearFrom:2025,yearTo:2028,category:'rating'});
+ assert.equal(r.sort_by,'vote_average.desc');assert.equal(r['primary_release_date.lte'],'2028-12-31');
+});
+test('contradictory time ranges are rejected instead of loosening the filter',()=>{
+ assert.throws(()=>buildCinemaParams({now,release:'upcoming',period:'year',yearFrom:1999}),/filterConflict/);
+ assert.throws(()=>buildCinemaParams({now,period:'range',yearFrom:2020,yearTo:2010}),/filterConflict/);
+ assert.throws(()=>buildCinemaParams({now,period:'year',yearFrom:''}),/filterConflict/);
+});
+test('every genre and catalog category is translated in all four languages',()=>{
+ for(const lang of languages)for(const key of [...filmGenres.map(id=>'genre_'+id),...cinemaCategories.map(id=>'cinemaCategory_'+id),'cinemaReleased','cinemaUpcoming','cinemaAllReleases','cinemaExactYear','cinemaYearRange','filterConflict'])assert.notEqual(translate(lang,key),key);
+});
+test('future movies are excluded locally in released mode and accepted in upcoming mode without vote minimum',async()=>{
+ const items=Array.from({length:10},(_,i)=>({id:i+1,title:'Film '+i,backdrop_path:'/test.jpg',release_date:i<5?'2027-01-01':'2027-01-02',genre_ids:[35]}));
+ const fake=async(url)=>({ok:true,json:async()=>url.pathname.endsWith('/discover/movie')?{total_pages:1,results:items}:{backdrops:[{iso_639_1:null,width:1000,file_path:'/clean.jpg'}]}});
+ const released=await fetchFilmPool({credential:'token',lang:'en',release:'released',count:5,now,fetcher:fake});
+ assert.equal(released.length,5);assert.ok(released.every(f=>f.id<=5));
+ const upcoming=await fetchFilmPool({credential:'token',lang:'en',release:'upcoming',count:5,now,fetcher:fake});
+ assert.equal(upcoming.length,5);assert.ok(upcoming.every(f=>f.id>5));
+});
