@@ -76,3 +76,24 @@ test('optional key storage handles save, reload, removal and denied storage',()=
  const denied={getItem(){throw Error('denied')},setItem(){throw Error('denied')},removeItem(){throw Error('denied')}};
  assert.equal(readSavedKey(denied),'');assert.equal(saveKey('token',denied),false);assert.equal(forgetKey(denied),false);
 });
+
+import {revealQuiz,judgeQuiz,expireQuiz} from './cinema-engine.js';
+test('open answer never scores or reveals before host explicitly reveals it',()=>{
+ let s=createQuiz(makeQuestions(films,5),'open');
+ assert.equal(s.revealed,false);assert.equal(s.answered,false);
+ assert.equal(answerQuiz(s,s.questions[0].id),s);assert.equal(judgeQuiz(s,true),s);assert.equal(nextQuiz(s),s);
+ s=expireQuiz(s);assert.equal(s.expired,true);assert.equal(s.revealed,false);assert.equal(s.correct,0);assert.equal(s.answered,false);
+ s=revealQuiz(s);assert.equal(s.revealed,true);assert.equal(s.answered,false);assert.equal(s.correct,0);
+ assert.equal(revealQuiz(s),s);assert.equal(skipUnavailable(s),s);
+ s=judgeQuiz(s,true);assert.equal(s.correct,1);assert.equal(s.answered,true);
+ assert.equal(judgeQuiz(s,true),s);
+ s=nextQuiz(s);assert.equal(s.index,1);assert.equal(s.revealed,false);assert.equal(s.expired,false);assert.equal(s.correct,1);
+ s=judgeQuiz(revealQuiz(s),false);assert.equal(s.correct,1);assert.equal(s.results.length,2);
+});
+test('multiple-choice timer remains automatic and open reveal cannot affect it',()=>{
+ let s=createQuiz(makeQuestions(films,5),'choice');assert.equal(revealQuiz(s),s);assert.equal(judgeQuiz(s,true),s);
+ s=expireQuiz(s);assert.equal(s.answered,true);assert.equal(s.revealed,true);assert.equal(s.correct,0);
+});
+test('all four languages have the open-answer labels',()=>{
+ for(const lang of languages)for(const key of ['cinemaAnswerMode','cinemaChoiceMode','cinemaOpenMode','cinemaSpeak','cinemaReveal','cinemaMarkCorrect','cinemaMarkWrong','cinemaTimeUpOpen'])assert.notEqual(translate(lang,key),key);
+});
