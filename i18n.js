@@ -16,3 +16,11 @@ de:{matchMode:'Spielmodus',teamMode:'Teams',individualMode:'Jeder gegen jeden',t
 en:{matchMode:'Game mode',teamMode:'Teams',individualMode:'Free-for-all',teamCount:'Number of teams',playerCount:'Number of players',team:'Team',player:'Player',target:'Target score',createMatch:'Start game',leaderboard:'Leaderboard',currentTurn:'Now playing',nextTurn:'Next turn',startTurn:'Start round',roundNumber:'Round',newMatch:'New game',resetConfirm:'Start a new game? Current scores will be reset.',winner:'Winner',winners:'Winners',goal:'Target',roundHistory:'Round history',guesser:'Who guessed it?',chooseGuesser:'Choose player',teamRule:'Teams take turns. Each correct word earns one point for the active team.',individualRule:'Players take turns presenting. Each correct answer earns one point for the current presenter only.',matchRule:'The first to reach the target wins.',total:'Total',saved:'Scores are saved on this device.',notSaved:'Browser storage is unavailable. Scores will be lost after reloading.',turnReady:'Pass the phone. The word appears when the round begins.',pointsEarned:'Round points',turnHistory:'Presenter',noHistory:'No completed rounds yet.',place:'Place',finishMatch:'Game complete',turnScore:'Correct',roundsPlayed:'Rounds',winHint:'Target reached!'}
 };
 for(const lang of languages)Object.assign(dictionary[lang],matchTranslations[lang]);
+
+const presetTranslations={
+ ru:{preset:'Правила подсчёта очков',chill:'Chill',chillDesc:'Угадано +1 · Пропуск 0. Игра для удовольствия.',competitive:'Competitive',competitiveDesc:'Угадано +1 · Пропуск −1. Соревновательный режим.'},
+ uk:{preset:'Правила підрахунку балів',chill:'Chill',chillDesc:'Відгадано +1 · Пропуск 0. Гра для задоволення.',competitive:'Competitive',competitiveDesc:'Відгадано +1 · Пропуск −1. Змагальний режим.'},
+ de:{preset:'Punkteregeln',chill:'Chill',chillDesc:'Richtig +1 · Überspringen 0. Entspannt spielen.',competitive:'Competitive',competitiveDesc:'Richtig +1 · Überspringen −1. Wettkampfmodus.'},
+ en:{preset:'Scoring rules',chill:'Chill',chillDesc:'Correct +1 · Skip 0. Play for fun.',competitive:'Competitive',competitiveDesc:'Correct +1 · Skip −1. Competitive play.'}
+};
+for(const lang of languages)Object.assign(dictionary[lang],presetTranslations[lang]);

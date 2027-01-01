@@ -33,3 +33,31 @@ test('timeout preserves pending points, prevents late guesses and is saved indep
  saveMatch('mime',null,storage);assert.equal(loadMatch('mime',storage),null);
 });
 test('all competition settings are localized',()=>{for(const lang of languages)for(const key of ['matchMode','teamMode','individualMode','target','leaderboard','currentTurn','individualRule','winner','winners','roundHistory','saved'])assert.notEqual(translate(lang,key),key)});
+
+test('competitive preset deducts one point per skip in both modes and can produce negative scores',()=>{
+ for(const mode of ['teams','individual']){
+  const names=mode==='teams'?['A','B']:['A','B','C'];
+  let m=createMatch({mode,names,duration:60,target:2,preset:'competitive'});m=startTurn(m,deck,0);
+  m=answerMatch(m,false,100);m=answerMatch(m,false,200);m=answerMatch(m,true,300);
+  assert.equal(standings(m).find(p=>p.id===0).score,-1);assert.equal(m.round.points[0],-1);
+  m=finishTurn(m);assert.equal(m.participants[0].score,-1);assert.equal(m.participants[1].score,0);assert.equal(m.history[0].points[0],-1);assert.equal(m.turn,1);
+ }
+});
+test('competitive scores must reach the target after deducting skips, chill remains penalty-free',()=>{
+ for(const preset of ['chill','competitive']){
+  let m=createMatch({mode:'teams',names:['A','B'],duration:60,target:2,preset});m=startTurn(m,['a','b','c','d'],0);
+  m=answerMatch(m,false,100);m=answerMatch(m,true,200);m=answerMatch(m,true,300);
+  assert.equal(turnFinished(m,300),preset==='chill');
+  if(preset==='competitive'){m=answerMatch(m,true,400);assert.ok(turnFinished(m,400))}
+  m=finishTurn(m);assert.deepEqual(m.winners,[0]);assert.equal(m.participants[0].score,2);
+ }
+});
+test('existing games without a preset migrate to chill without resetting points; selected rules persist',()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+ let m=teams();delete m.preset;m.participants[0].score=5;saveMatch('mime',m,storage);
+ let restored=loadMatch('mime',storage);assert.equal(restored.preset,'chill');assert.equal(restored.participants[0].score,5);
+ m=createMatch({mode:'teams',names:['A','B'],duration:60,target:60,preset:'competitive'});
+ saveMatch('words',m,storage);assert.equal(loadMatch('words',storage).preset,'competitive');
+ assert.throws(()=>createMatch({mode:'teams',names:['A','B'],duration:60,target:60,preset:'unknown'}));
+});
+test('both scoring presets have descriptions in all languages',()=>{for(const lang of languages)for(const key of ['preset','chill','chillDesc','competitive','competitiveDesc'])assert.notEqual(translate(lang,key),key)});

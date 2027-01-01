@@ -2,13 +2,14 @@
 
 A standalone, multilingual site for party games on one shared phone, tablet or computer. No accounts, server or build step.
 
-## Version 0.2.1
+## Version 0.2.2
 - Charades (Крокодил): act out original prompt words.
 - Explain the word: describe original vocabulary without saying the target word.
 - Association chain: original team-association concept; planned, not playable yet.
 - Russian, Ukrainian, German and English interface and vocabulary.
 - Adjustable timed rounds (30, 60, 90, 120 seconds), correct/skip controls and round scores.
 - Competitive matches: 2–6 teams or 3–20 individual players; custom names, configurable target score (default 60), rotating turns, cumulative standings, round history and automatic winner detection. In individual mode, each correct guess earns one point for the current presenter only; no guesser selection is required. Match state is saved locally per game.
+- Scoring presets: Chill (no skip penalty) and Competitive (−1 per skip, negative scores allowed). Both work for teams and individual games. Existing matches keep the Chill rules.
 - Starter vocabulary of 48 words per language. Language choice is stored locally.
 
 ## Development

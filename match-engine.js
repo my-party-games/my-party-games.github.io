@@ -1,10 +1,10 @@
 import {createRound, advance, isFinished} from './round-engine.js';
 
-export function createMatch({mode,names,target,duration}){
+export function createMatch({mode,names,target,duration,preset='chill'}){
  const min=mode==='teams'?2:3,max=mode==='teams'?6:20;
- if(!['teams','individual'].includes(mode)||!Array.isArray(names)||names.length<min||names.length>max||
+ if(!['chill','competitive'].includes(preset)||!['teams','individual'].includes(mode)||!Array.isArray(names)||names.length<min||names.length>max||
  !Number.isInteger(target)||target<1||target>999||![30,60,90,120].includes(duration))throw new Error('Invalid settings');
- return {version:1,mode,target,duration,participants:names.map((name,id)=>({id,name,score:0})),turn:0,round:null,history:[],winners:[]};
+ return {version:1,mode,target,duration,preset,participants:names.map((name,id)=>({id,name,score:0})),turn:0,round:null,history:[],winners:[]};
 }
 export function startTurn(match,deck,now=Date.now()){
  if(match.round||match.winners.length||!deck.length)return match;
@@ -19,7 +19,7 @@ export function answerMatch(match,correct,now=Date.now()){
  const {round,turn}=match;
  if(!round||isFinished(round,now)||targetReached(match))return match;
  const next=advance(round,correct,now),points=[...round.points];
- if(correct)points[turn]++;
+ points[turn]+=correct?1:match.preset==='competitive'?-1:0;
  return {...match,round:{...next,points}};
 }
 export function turnFinished(match,now=Date.now()){return Boolean(match.round&&(isFinished(match.round,now)||targetReached(match)))}
@@ -38,6 +38,6 @@ export function loadMatch(game,storage){
  storage??=globalThis.localStorage;
  const raw=JSON.parse(storage.getItem('partygames.match.v1.'+game));
  if(raw?.version!==1||!['teams','individual'].includes(raw.mode)||!Array.isArray(raw.participants)||!raw.participants.length||!Array.isArray(raw.history)||!Array.isArray(raw.winners))return null;
- return raw;
+ return {...raw,preset:raw.preset==='competitive'?'competitive':'chill'};
  }catch{return null}
 }
