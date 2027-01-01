@@ -1,5 +1,5 @@
 import {openNostalgia,closeNostalgia} from './nostalgia-view.js?v=0.11.0';
-import {games} from './game-registry.js?v=0.11.0';
+import {games} from './game-registry.js?v=0.11.1';
 import {openCinema,closeCinema} from './cinema-view.js?v=0.11.0';
 import {openTelephone,closeTelephone} from './telephone-view.js?v=0.11.0';
 import {openMusic,closeMusic} from './music-view.js?v=0.11.0';

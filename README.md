@@ -84,3 +84,6 @@ References used for spot-checking historical data (not an exhaustive fact audit)
 - National Olympic Committee of Ukraine: https://noc-ukr.org/pages/olympic/winners/gold
 - Encyclopedia of Modern Ukraine: https://esu.com.ua/article-76143
 - MusicBrainz artist discographies: https://musicbrainz.org/
+
+## Version 0.11.1 — Catalog cleanup
+Removed the planned association-chain game from the public catalog and routing. The remaining six game entries are unchanged.
