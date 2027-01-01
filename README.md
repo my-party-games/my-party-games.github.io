@@ -53,3 +53,6 @@ Optional, unchecked-by-default browser-local persistence of a user-entered TMDB 
 
 ## Version 0.5.3 — Open answer cinema mode
 Alongside multiple choice, the host can choose the harder open-answer mode: no answer options are rendered, players give oral guesses, and the host reveals the title only by pressing a button. A timer ending never reveals an open answer automatically. After revelation the host manually marks correct (+1) or not guessed (0); repeat for the next still. The existing multiple-choice behavior is unchanged.
+
+## Version 0.6.0 — Team cinema
+Cinema now supports alternating play for 2–6 named teams, custom goal (1–999), round duration (30/60/90/120/180 seconds), both answer modes, live standings, and winner detection after equal full cycles. One point for correct, zero for wrong or skipped. The round clock runs only while a loaded frame is being guessed, not during loading, answer review or judging. Open answers remain concealed even when time expires; the host judges only guesses made in time. TMDB automatically refills the unused movie pool without reusing previously displayed movie IDs; if no additional candidates match, the match offers retry or an early end. The five-frame demo repeats; team matches are in-memory and reset upon navigation or reload.
