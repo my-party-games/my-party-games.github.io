@@ -1,8 +1,7 @@
-import {games} from './game-registry.js?v=0.8.0';
-import {openCinema,closeCinema} from './cinema-view.js?v=0.8.0';
-import {openVideoQuiz,closeVideoQuiz} from './video-quiz-view.js?v=0.8.0';
-import {openMusic,closeMusic} from './music-view.js?v=0.8.0';
-import {translate,getLanguage,saveLanguage,languages} from './i18n.js?v=0.8.0';
+import {games} from './game-registry.js?v=0.8.1';
+import {openCinema,closeCinema} from './cinema-view.js?v=0.8.1';
+import {openMusic,closeMusic} from './music-view.js?v=0.8.1';
+import {translate,getLanguage,saveLanguage,languages} from './i18n.js?v=0.8.1';
 import {wordList,promptTypes} from './words.js?v=0.4.0';
 import {createWordCycle} from './word-cycle.js?v=0.4.0';
 import {remaining} from './round-engine.js';
@@ -103,11 +102,10 @@ function route(){
  if(current?.id!==next?.id){
   if(current?.mode==='cinema')closeCinema();
   if(current?.mode==='music')closeMusic();
-  if(current?.mode==='video-quiz')closeVideoQuiz();
   if(match?.round){match=finishTurn(match);persist()}
   current=next;draft=null;match=current?(memory.has(current.id)?memory.get(current.id):loadMatch(current.id)):null;
  }
- chrome();if(!current)menu();else if(current.mode==='cinema')openCinema(app,lang);else if(current.mode==='music')openMusic(app,lang);else if(current.mode==='video-quiz')openVideoQuiz(app,lang);else if(!match||current.mode==='planned')setup();else if(match.round)active();else lobby();window.scrollTo(0,0);
+ chrome();if(!current)menu();else if(current.mode==='cinema')openCinema(app,lang);else if(current.mode==='music')openMusic(app,lang);else if(!match||current.mode==='planned')setup();else if(match.round)active();else lobby();window.scrollTo(0,0);
 }
 select.addEventListener('change',()=>{if(!languages.includes(select.value))return;lang=select.value;saveLanguage(lang);route()});
 window.addEventListener('hashchange',route);route();
