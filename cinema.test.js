@@ -63,3 +63,16 @@ test('future movies are excluded locally in released mode and accepted in upcomi
  const upcoming=await fetchFilmPool({credential:'token',lang:'en',release:'upcoming',count:5,now,fetcher:fake});
  assert.equal(upcoming.length,5);assert.ok(upcoming.every(f=>f.id>5));
 });
+
+import {readSavedKey,saveKey,forgetKey} from './cinema-key-store.js';
+test('optional key storage handles save, reload, removal and denied storage',()=>{
+ const values=new Map();
+ const storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+ assert.equal(readSavedKey(storage),'');
+ assert.equal(saveKey(' test-token ',storage),true);
+ assert.equal(readSavedKey(storage),'test-token');
+ assert.equal(forgetKey(storage),true);
+ assert.equal(readSavedKey(storage),'');
+ const denied={getItem(){throw Error('denied')},setItem(){throw Error('denied')},removeItem(){throw Error('denied')}};
+ assert.equal(readSavedKey(denied),'');assert.equal(saveKey('token',denied),false);assert.equal(forgetKey(denied),false);
+});
