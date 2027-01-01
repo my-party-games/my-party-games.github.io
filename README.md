@@ -47,3 +47,6 @@ This independent project uses original vocabulary and visuals, and is not affili
 
 ## Version 0.5.1 — Cinema filters
 TMDB mode supports release status (released by today by default, upcoming only, or all), films/animation/mixed, specific movie genres, all years/decades/exact year/custom range, and catalog categories (mixed, popular, most-voted, highest-rated). Filters intersect; impossible combinations are reported rather than silently relaxed. Upcoming films do not require a vote count. Dates refer to TMDB's primary release date, not necessarily a local theatrical release. Movie backdrops can still include promotional artwork.
+
+## Version 0.5.2 — Remember TMDB key
+Optional, unchecked-by-default browser-local persistence of a user-entered TMDB credential after a successful game start. On the next visit, the saved credential automatically selects TMDB and fills the password field; unchecking immediately removes it. No credential is hardcoded, committed, or sent anywhere except TMDB. LocalStorage is not encrypted; use on personal devices only.
