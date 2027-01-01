@@ -1,9 +1,9 @@
 import {games} from './game-registry.js';
-import {translate,getLanguage,saveLanguage,languages} from './i18n.js?v=0.3.1';
-import {wordList} from './words.js?v=0.3.1';
-import {createWordCycle} from './word-cycle.js?v=0.3.1';
+import {translate,getLanguage,saveLanguage,languages} from './i18n.js?v=0.3.2';
+import {wordList,promptTypes} from './words.js?v=0.3.2';
+import {createWordCycle} from './word-cycle.js?v=0.3.2';
 import {remaining} from './round-engine.js';
-import {createMatch,startTurn,standings,targetReached,answerMatch,turnFinished,finishTurn,saveMatch,loadMatch} from './match-engine.js?v=0.3.1';
+import {createMatch,startTurn,standings,targetReached,answerMatch,turnFinished,finishTurn,saveMatch,loadMatch} from './match-engine.js?v=0.3.2';
 const app=document.querySelector('#app'),select=document.querySelector('#language');
 let lang=getLanguage(),timer=null,current=null,match=null,storageOK=true,draft=null;
 const memory=new Map(),wordCycle=createWordCycle();
@@ -13,16 +13,16 @@ const stopTimer=()=>{clearInterval(timer);timer=null};
 function chrome(){document.documentElement.lang=lang;select.value=lang;document.querySelector('#language-label').textContent=t('language');document.querySelector('#footer-text').textContent=t('footer')}
 const back=()=>'<a class="back" href="#home">← '+t('back')+'</a>';
 function persist(){if(current){memory.set(current.id,match);storageOK=saveMatch(current.id,match)}}
-function wordBankSize(){return '<p class="muted word-bank-size">'+wordList(lang).length+' '+t('bankSize')+' · '+t('noRepeats')+'</p>'}
+function wordBankSize(promptType){return wordList(lang,promptType).length+' '+t('promptCount')+' · '+t('noRepeats')}
 function markVisibleWord(){
  const round=match?.round;if(!round||round.shownIndex===round.index)return;
  // Older saved rounds have no language marker; their first visible card is preserved.
  const wordLang=round.wordLang??lang;
- wordCycle.markShown(wordLang,round.deck[round.index]);
+ wordCycle.markShown(wordLang,round.deck[round.index],match.promptType);
  match={...match,round:{...round,wordLang,shownIndex:round.index}};
 }
 function startWordRound(){
- match=startTurn(match,wordCycle.deck(lang));
+ match=startTurn(match,wordCycle.deck(lang,match.promptType));
  if(match.round){match={...match,round:{...match.round,wordLang:lang,shownIndex:-1}};markVisibleWord()}
  persist();active();
 }
@@ -33,19 +33,20 @@ function menu(){
  }).join('')+'</section>';
 }
 const defaultName=(mode,index)=>t(mode==='teams'?'team':'player')+' '+(index+1);
-const defaultDraft=()=>({mode:'teams',count:2,names:[],target:60,duration:60,preset:'chill'});
+const defaultDraft=()=>({mode:'teams',count:2,names:[],target:60,duration:60,preset:'chill',promptType:'mixed'});
 function setup(){
  if(current.mode==='planned'){app.innerHTML='<section class="play-area">'+back()+'<h1>'+t(current.title)+'</h1><p class="description">'+t(current.rules)+'</p><div class="play-panel"><p>'+t('planned')+'</p></div></section>';return}
  draft??=defaultDraft();
- const {mode,count,names,duration,target,preset}=draft,min=mode==='teams'?2:3,max=mode==='teams'?6:20;
+ const {mode,count,names,duration,target,preset,promptType}=draft,min=mode==='teams'?2:3,max=mode==='teams'?6:20;
  const presetFields=['chill','competitive'].map(value=>'<label class="preset-option"><input type="radio" name="preset" value="'+value+'"'+(preset===value?' checked':'')+'><span><strong>'+t(value)+'</strong><span class="preset-details">'+t(value+'Desc')+'</span></span></label>').join('');
  const nameFields=Array.from({length:count},(_,i)=>'<label class="name-field"><span>'+esc(defaultName(mode,i))+'</span><input id="name-'+i+'" maxlength="40" type="text" placeholder="'+esc(defaultName(mode,i))+'" value="'+esc(names[i]??'')+'"></label>').join('');
- app.innerHTML='<section class="play-area">'+back()+'<h1>'+t(current.title)+'</h1><p class="description">'+t(current.rules)+'</p>'+wordBankSize()+'<form class="play-panel" id="settings"><label class="field">'+t('matchMode')+'<select id="mode"><option value="teams"'+(mode==='teams'?' selected':'')+'>'+t('teamMode')+'</option><option value="individual"'+(mode==='individual'?' selected':'')+'>'+t('individualMode')+'</option></select></label><p class="muted rule-note">'+t(mode==='teams'?'teamRule':'individualRule')+' '+t('matchRule')+'</p><fieldset class="preset-group"><legend>'+t('preset')+'</legend>'+presetFields+'</fieldset><label class="field">'+t(mode==='teams'?'teamCount':'playerCount')+'<select id="count">'+Array.from({length:max-min+1},(_,i)=>min+i).map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+'</option>').join('')+'</select></label><div class="name-grid">'+nameFields+'</div><div class="settings-grid"><label class="field">'+t('target')+'<input type="number" id="target" min="1" max="999" step="1" required value="'+target+'"></label><label class="field">'+t('duration')+'<select id="duration">'+[30,60,90,120].map(s=>'<option value="'+s+'"'+(s===duration?' selected':'')+'>'+s+' '+t('seconds')+'</option>').join('')+'</select></label></div><button class="action wide" type="submit">'+t('createMatch')+'</button></form></section>';
+ app.innerHTML='<section class="play-area">'+back()+'<h1>'+t(current.title)+'</h1><p class="description">'+t(current.rules)+'</p><form class="play-panel" id="settings"><label class="field">'+t('matchMode')+'<select id="mode"><option value="teams"'+(mode==='teams'?' selected':'')+'>'+t('teamMode')+'</option><option value="individual"'+(mode==='individual'?' selected':'')+'>'+t('individualMode')+'</option></select></label><p class="muted rule-note">'+t(mode==='teams'?'teamRule':'individualRule')+' '+t('matchRule')+'</p><fieldset class="preset-group"><legend>'+t('preset')+'</legend>'+presetFields+'</fieldset><label class="field">'+t('promptType')+'<select id="prompt-type">'+promptTypes.map(value=>'<option value="'+value+'"'+(promptType===value?' selected':'')+'>'+t('prompt_'+value)+'</option>').join('')+'</select></label><p class="muted rule-note word-bank-size" id="word-bank-size" aria-live="polite">'+wordBankSize(promptType)+'</p><label class="field">'+t(mode==='teams'?'teamCount':'playerCount')+'<select id="count">'+Array.from({length:max-min+1},(_,i)=>min+i).map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+'</option>').join('')+'</select></label><div class="name-grid">'+nameFields+'</div><div class="settings-grid"><label class="field">'+t('target')+'<input type="number" id="target" min="1" max="999" step="1" required value="'+target+'"></label><label class="field">'+t('duration')+'<select id="duration">'+[30,60,90,120].map(s=>'<option value="'+s+'"'+(s===duration?' selected':'')+'>'+s+' '+t('seconds')+'</option>').join('')+'</select></label></div><button class="action wide" type="submit">'+t('createMatch')+'</button></form></section>';
  const el=id=>app.querySelector('#'+id);
- function capture(){draft.names=Array.from({length:count},(_,i)=>el('name-'+i).value);draft.duration=Number(el('duration').value);draft.target=Number(el('target').value)||60;draft.preset=app.querySelector('input[name="preset"]:checked').value}
+ function capture(){draft.names=Array.from({length:count},(_,i)=>el('name-'+i).value);draft.duration=Number(el('duration').value);draft.target=Number(el('target').value)||60;draft.preset=app.querySelector('input[name="preset"]:checked').value;draft.promptType=el('prompt-type').value}
+ el('prompt-type').onchange=()=>{draft.promptType=el('prompt-type').value;el('word-bank-size').textContent=wordBankSize(draft.promptType)};
  el('mode').onchange=()=>{capture();draft.mode=el('mode').value;draft.count=draft.mode==='teams'?2:3;draft.names=[];setup()};
  el('count').onchange=()=>{capture();draft.count=Number(el('count').value);setup()};
- el('settings').onsubmit=e=>{e.preventDefault();capture();match=createMatch({mode:draft.mode,names:draft.names.map((name,i)=>name.trim()||defaultName(draft.mode,i)),target:draft.target,duration:draft.duration,preset:draft.preset});draft=null;persist();lobby()};
+ el('settings').onsubmit=e=>{e.preventDefault();capture();match=createMatch({mode:draft.mode,names:draft.names.map((name,i)=>name.trim()||defaultName(draft.mode,i)),target:draft.target,duration:draft.duration,preset:draft.preset,promptType:draft.promptType});draft=null;persist();lobby()};
 }
 const signed=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0';
 function leaderboard(){
@@ -54,7 +55,7 @@ function leaderboard(){
  const isWinner=match.winners.includes(p.id),active=p.id===match.turn&&!match.winners.length;
  return '<tr class="'+(isWinner?'winner-row':active?'active-row':'')+'"><td class="rank">'+rank+'</td><td><span class="participant"><span class="team-dot" style="--team-color:var(--team-'+(p.id%6)+')"></span><span>'+esc(p.name)+'</span>'+(isWinner?'<span aria-label="'+t('winner')+'"> 🏆</span>':'')+'</span><span class="score-track"><i style="width:'+Math.max(0,Math.min(100,p.score/match.target*100))+'%"></i></span></td><td class="number">'+p.score+'</td></tr>';
  }).join('');
- return '<section class="ranking"><div class="ranking-heading"><h2>'+t('leaderboard')+'</h2><span class="target-pill">'+t(match.preset??'chill')+' · '+t('goal')+': '+match.target+'</span></div><table><thead><tr><th scope="col">'+t('place')+'</th><th scope="col">'+t(match.mode==='teams'?'team':'player')+'</th><th scope="col" class="number">'+t('score')+'</th></tr></thead><tbody>'+markup+'</tbody></table>'+(!match.winners.length&&targetReached(match)?'<p class="muted final-cycle" role="status">'+t('finalCycle')+'</p>':'')+'<p class="muted storage-notice">'+t(storageOK?'saved':'notSaved')+'</p></section>';
+ return '<section class="ranking"><div class="ranking-heading"><h2>'+t('leaderboard')+'</h2><span class="target-pill">'+t(match.preset??'chill')+' · '+t('prompt_'+(match.promptType??'mixed'))+' · '+t('goal')+': '+match.target+'</span></div><table><thead><tr><th scope="col">'+t('place')+'</th><th scope="col">'+t(match.mode==='teams'?'team':'player')+'</th><th scope="col" class="number">'+t('score')+'</th></tr></thead><tbody>'+markup+'</tbody></table>'+(!match.winners.length&&targetReached(match)?'<p class="muted final-cycle" role="status">'+t('finalCycle')+'</p>':'')+'<p class="muted storage-notice">'+t(storageOK?'saved':'notSaved')+'</p></section>';
 }
 function history(){
  if(!match.history.length)return '';

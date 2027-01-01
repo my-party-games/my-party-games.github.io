@@ -2,7 +2,7 @@
 
 A standalone, multilingual site for party games on one shared phone, tablet or computer. No accounts, server or build step.
 
-## Version 0.3.1
+## Version 0.3.2
 - Charades (Крокодил): act out original prompt words.
 - Explain the word: describe original vocabulary without saying the target word.
 - Association chain: original team-association concept; planned, not playable yet.
@@ -10,6 +10,7 @@ A standalone, multilingual site for party games on one shared phone, tablet or c
 - Adjustable timed rounds (30, 60, 90, 120 seconds), correct/skip controls and round scores.
 - Competitive matches: 2–6 teams or 3–20 individual players; custom names, configurable target score (default 60), rotating turns, cumulative standings, round history and automatic winner detection at the end of a full cycle of turns once the target is reached. The highest score wins; equal highest scores are shared wins. Rounds never stop early merely because the target is reached. In individual mode, each correct guess earns one point for the current presenter only; no guesser selection is required. Match state is saved locally per game.
 - Scoring presets: Chill (no skip penalty) and Competitive (−1 per skip, negative scores allowed). Both work for teams and individual games. Existing matches keep the Chill rules.
+- Prompt type: mixed words and phrases (default) or single words only. Filtering is based on whitespace in the selected language, including hyphenated words as single words. Selection persists per match, and the setup displays the eligible pool size. Single-word cycles reset only the eligible word history, preserving seen phrases.
 - 458 original words and phrases per language (48 starter entries and 410 new concepts). Language choice is stored locally. Both word games share per-language history of displayed cards on the same browser and device until the full bank has been seen. New matches do not reset this history; after a full cycle it starts again.
 
 ## Development

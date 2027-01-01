@@ -98,3 +98,14 @@ test('final cycle resumes after reloading the saved match',()=>{
  m=scoreTurn(m,5);assert.deepEqual(m.winners,[1]);
 });
 test('final cycle and tie labels are localized',()=>{for(const lang of languages)for(const key of ['finalCycle','tieHint','matchRule'])assert.notEqual(translate(lang,key),key)});
+test('prompt type persists for both games and older matches default to mixed',()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+ const settings={mode:'teams',names:['A','B'],duration:60,target:60};
+ const single=createMatch({...settings,promptType:'single'});
+ saveMatch('mime',single,storage);assert.equal(loadMatch('mime',storage).promptType,'single');
+ const legacy=createMatch(settings);delete legacy.promptType;legacy.participants[0].score=23;
+ saveMatch('words',legacy,storage);assert.equal(loadMatch('words',storage).promptType,'mixed');
+ assert.equal(loadMatch('words',storage).participants[0].score,23);
+ assert.throws(()=>createMatch({...settings,promptType:'invalid'}));
+ for(const lang of languages)for(const key of ['promptType','prompt_mixed','prompt_single','promptCount'])assert.notEqual(translate(lang,key),key);
+});

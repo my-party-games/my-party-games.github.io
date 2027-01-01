@@ -1,10 +1,10 @@
 import {createRound, advance, isFinished} from './round-engine.js';
 
-export function createMatch({mode,names,target,duration,preset='chill'}){
+export function createMatch({mode,names,target,duration,preset='chill',promptType='mixed'}){
  const min=mode==='teams'?2:3,max=mode==='teams'?6:20;
- if(!['chill','competitive'].includes(preset)||!['teams','individual'].includes(mode)||!Array.isArray(names)||names.length<min||names.length>max||
+ if(!['mixed','single'].includes(promptType)||!['chill','competitive'].includes(preset)||!['teams','individual'].includes(mode)||!Array.isArray(names)||names.length<min||names.length>max||
  !Number.isInteger(target)||target<1||target>999||![30,60,90,120].includes(duration))throw new Error('Invalid settings');
- return {version:1,mode,target,duration,preset,participants:names.map((name,id)=>({id,name,score:0})),turn:0,round:null,history:[],winners:[]};
+ return {version:1,mode,target,duration,preset,promptType,participants:names.map((name,id)=>({id,name,score:0})),turn:0,round:null,history:[],winners:[]};
 }
 export function startTurn(match,deck,now=Date.now()){
  if(match.round||match.winners.length||!deck.length)return match;
@@ -41,6 +41,6 @@ export function loadMatch(game,storage){
  storage??=globalThis.localStorage;
  const raw=JSON.parse(storage.getItem('partygames.match.v1.'+game));
  if(raw?.version!==1||!['teams','individual'].includes(raw.mode)||!Array.isArray(raw.participants)||!raw.participants.length||!Array.isArray(raw.history)||!Array.isArray(raw.winners))return null;
- return {...raw,preset:raw.preset==='competitive'?'competitive':'chill'};
+ return {...raw,preset:raw.preset==='competitive'?'competitive':'chill',promptType:raw.promptType==='single'?'single':'mixed'};
  }catch{return null}
 }

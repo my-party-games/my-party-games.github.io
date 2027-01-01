@@ -32,3 +32,11 @@ const bankTranslations={
  en:{bankSize:'words and phrases',noRepeats:'no repeats until the bank is exhausted'}
 };
 for(const lang of languages)Object.assign(dictionary[lang],bankTranslations[lang]);
+
+const promptTranslations={
+ ru:{promptType:'Тип заданий',prompt_mixed:'Слова и фразы',prompt_single:'Только отдельные слова',promptCount:'заданий'},
+ uk:{promptType:'Тип завдань',prompt_mixed:'Слова та фрази',prompt_single:'Лише окремі слова',promptCount:'завдань'},
+ de:{promptType:'Art der Begriffe',prompt_mixed:'Wörter und Ausdrücke',prompt_single:'Nur einzelne Wörter',promptCount:'Begriffe'},
+ en:{promptType:'Prompt type',prompt_mixed:'Words and phrases',prompt_single:'Single words only',promptCount:'prompts'}
+};
+for(const lang of languages)Object.assign(dictionary[lang],promptTranslations[lang]);
