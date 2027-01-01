@@ -1,4 +1,4 @@
-import {nostalgiaBank} from './nostalgia-bank.js';
+import {nostalgiaBank} from './nostalgia-bank.js?v=0.11.0';
 export function filterNostalgia(decade='all',category='all'){
  return nostalgiaBank.filter(q=>(decade==='all'||q.decade===decade)&&(category==='all'||q.category===category));
 }
@@ -7,7 +7,11 @@ export function createNostalgia(config,rng=Math.random){
  const pool=filterNostalgia(config.decade,config.category), names=config.names;
  const rounds=Math.min(config.count,Math.floor(pool.length/names.length));
  if(!rounds)throw Error('Not enough questions');
- return {names:[...names],scores:names.map(()=>0),mode:config.mode,seconds:config.seconds,questions:shuffle(pool,rng).slice(0,rounds*names.length).map(q=>({...q,order:shuffle([0,1,2,3],rng)})),index:0,phase:'ready',selected:null,correct:null,reason:null,history:[]};
+ // Prefer one question about each subject before returning to a second fact.
+ const primary=[],secondary=[],seen=new Set();
+ for(const q of shuffle(pool,rng)){const key=q.subject??'original:'+q.id;if(seen.has(key))secondary.push(q);else{seen.add(key);primary.push(q)}}
+ const deck=[...primary,...secondary];
+ return {names:[...names],scores:names.map(()=>0),mode:config.mode,seconds:config.seconds,questions:deck.slice(0,rounds*names.length).map(q=>({...q,order:shuffle([0,1,2,3],rng)})),index:0,phase:'ready',selected:null,correct:null,reason:null,history:[]};
 }
 export function startNostalgia(s){if(s.phase==='ready')s.phase='asking'}
 export function resolveNostalgia(s,choice){
