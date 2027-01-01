@@ -1,8 +1,12 @@
 import {makeQuestions,createQuiz,answerQuiz,nextQuiz,skipUnavailable} from './cinema-engine.js';
 import {demoFilms} from './cinema-demo.js';
 import {fetchFilmPool,filmGenres,cinemaCategories} from './cinema-api.js?v=0.5.1';
-import {translate} from './i18n.js?v=0.5.1';
-let root,lang,active=false,state=null,phase='setup',settings={source:'demo',media:'any',genre:'any',period:'any',yearFrom:new Date().getFullYear(),yearTo:new Date().getFullYear(),release:'released',category:'mixed',count:10,time:0},controller=null,timer=null,deadline=0,imageReady=false,imageError=false,error='',secret='';
+import {translate} from './i18n.js?v=0.5.2';
+import {readSavedKey,saveKey,forgetKey} from './cinema-key-store.js';
+let initialKey=readSavedKey();
+let remember=Boolean(initialKey),storageError=false;
+let root,lang,active=false,state=null,phase='setup',settings={source:initialKey?'tmdb':'demo',media:'any',genre:'any',period:'any',yearFrom:new Date().getFullYear(),yearTo:new Date().getFullYear(),release:'released',category:'mixed',count:10,time:0},controller=null,timer=null,deadline=0,imageReady=false,imageError=false,error='',secret=initialKey;
+initialKey='';
 const t=k=>translate(lang,k),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stop=()=>{clearInterval(timer);timer=null};
 const tmdbCredits=()=>'<div class="tmdb-credits"><a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer"><img src="https://upload.wikimedia.org/wikipedia/commons/8/89/Tmdb.new.logo.svg" alt="TMDB" width="42"></a><p class="muted cinema-credit">'+t('cinemaAttribution')+'</p></div>';
@@ -21,6 +25,7 @@ function render(){
 }
 function setup(){
  const tmdb=settings.source==='tmdb';
+ if(tmdb&&remember&&!secret)secret=readSavedKey();
  const periods=[['any',t('cinemaAny')],['year',t('cinemaExactYear')],['range',t('cinemaYearRange')],...Array.from({length:12},(_,i)=>1920+i*10).map(n=>[n,n+'–'+(n+9)])];
  const yearField=(id,key,value)=>'<label class="field">'+t(key)+'<input type="number" inputmode="numeric" id="'+id+'" min="1800" max="2100" step="1" value="'+esc(value)+'"></label>';
  const filters=tmdb?'<fieldset class="cinema-filters"><legend>'+t('cinemaFilters')+'</legend>'+
@@ -31,7 +36,7 @@ function setup(){
   '<div class="settings-grid cinema-years" id="years" hidden>'+yearField('year-from','cinemaYearFrom',settings.yearFrom)+yearField('year-to','cinemaYearTo',settings.yearTo)+'</div>'+
   field('cinemaCategory','category',cinemaCategories.map(id=>[id,t('cinemaCategory_'+id)]),settings.category)+
   '<p class="muted rule-note">'+t('cinemaFiltersInfo')+'</p></fieldset>':'';
- root.innerHTML='<section class="play-area cinema-area">'+back()+'<h1>'+t('cinema')+'</h1><p class="description">'+t('cinemaRule')+'</p><form class="play-panel" id="cinema-form">'+field('cinemaSource','source',[['demo',t('cinemaDemo')],['tmdb','TMDB']],settings.source)+(tmdb?'<label class="field">'+t('cinemaKey')+'<input id="key" type="password" autocomplete="off" spellcheck="false" required></label><p class="muted rule-note">'+t('cinemaKeyInfo')+' <a class="cinema-link" href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">TMDB API</a></p>'+filters+field('cinemaCount','count',[5,10,15,20].map(n=>[n,n]),settings.count)+'<label class="cinema-confirm"><input id="rights" type="checkbox" required><span>'+t('cinemaRights')+'</span></label>':'<p class="muted">'+t('cinemaDemoInfo')+'</p>')+field('cinemaTime','time',[[0,t('cinemaNoTime')],[15,'15 '+t('seconds')],[30,'30 '+t('seconds')],[60,'60 '+t('seconds')]],settings.time)+(error?'<p class="cinema-error" role="alert">'+t(error)+'</p>':'')+'<button class="action wide" type="submit">'+t('createMatch')+'</button></form>'+(tmdb?tmdbCredits():'')+'</section>';
+ root.innerHTML='<section class="play-area cinema-area">'+back()+'<h1>'+t('cinema')+'</h1><p class="description">'+t('cinemaRule')+'</p><form class="play-panel" id="cinema-form">'+field('cinemaSource','source',[['demo',t('cinemaDemo')],['tmdb','TMDB']],settings.source)+(tmdb?'<label class="field">'+t('cinemaKey')+'<input id="key" type="password" autocomplete="off" spellcheck="false" required></label><p class="muted rule-note">'+t('cinemaKeyInfo')+' <a class="cinema-link" href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">TMDB API</a></p><label class="cinema-confirm"><input id="remember-key" type="checkbox"'+(remember?' checked':'')+'><span>'+t('cinemaRemember')+'</span></label><p class="muted rule-note" id="key-storage-note">'+t(storageError?'cinemaStorageError':readSavedKey()?'cinemaKeySaved':'cinemaStoreInfo')+'</p>'+filters+field('cinemaCount','count',[5,10,15,20].map(n=>[n,n]),settings.count)+'<label class="cinema-confirm"><input id="rights" type="checkbox" required><span>'+t('cinemaRights')+'</span></label>':'<p class="muted">'+t('cinemaDemoInfo')+'</p>')+field('cinemaTime','time',[[0,t('cinemaNoTime')],[15,'15 '+t('seconds')],[30,'30 '+t('seconds')],[60,'60 '+t('seconds')]],settings.time)+(error?'<p class="cinema-error" role="alert">'+t(error)+'</p>':'')+'<button class="action wide" type="submit">'+t('createMatch')+'</button></form>'+(tmdb?tmdbCredits():'')+'</section>';
  const capture=()=>{settings.source=find('source').value;settings.time=Number(find('time').value);if(tmdb){for(const key of ['release','media','genre','period','category'])settings[key]=find(key).value;settings.yearFrom=find('year-from').value;settings.yearTo=find('year-to').value;settings.count=Number(find('count').value);secret=find('key').value}};
  const updatePeriod=()=>{
   const mode=find('period').value,custom=mode==='year'||mode==='range',range=mode==='range';
@@ -41,7 +46,14 @@ function setup(){
   to.disabled=!range;to.required=range;to.closest('label').hidden=!range;
   from.closest('label').firstChild.textContent=t(range?'cinemaYearFrom':'cinemaExactYear');
  };
- if(tmdb){find('key').value=secret;updatePeriod();find('period').onchange=()=>{updatePeriod();capture()}}
+ if(tmdb){
+  find('key').value=secret;updatePeriod();find('period').onchange=()=>{updatePeriod();capture()};
+  find('remember-key').onchange=()=>{
+   remember=find('remember-key').checked;
+   if(!remember){storageError=!forgetKey();find('key-storage-note').textContent=t(storageError?'cinemaStorageError':'cinemaStoreInfo')}
+   else find('key-storage-note').textContent=t('cinemaStoreInfo');
+  };
+ }
  find('cinema-form').oninput=capture;
  find('source').onchange=()=>{capture();secret='';error='';setup()};
  find('cinema-form').onsubmit=e=>{e.preventDefault();capture();start()};
@@ -56,16 +68,17 @@ async function start(){
    controller?.abort();task=new AbortController();controller=task;phase='loading';render();
    pool=await fetchFilmPool({credential:secret,lang,media:settings.media,genre:settings.genre,period:settings.period,yearFrom:settings.yearFrom,yearTo:settings.yearTo,release:settings.release,category:settings.category,count:requested,signal:task.signal});
    if(!active||controller!==task)return;
+   if(remember)storageError=!saveKey(secret);
   }
   secret='';controller=null;state=createQuiz(makeQuestions(pool,requested));phase='question';resetQuestion();render();
- }catch(e){if(!active||(task&&controller!==task))return;controller=null;secret='';phase='setup';error=['authError','rateError','notEnough','filterConflict'].includes(e.message)?e.message:'apiError';render()}
+ }catch(e){if(!active||(task&&controller!==task))return;controller=null;phase='setup';error=['authError','rateError','notEnough','filterConflict'].includes(e.message)?e.message:'apiError';render()}
 }
 function resetQuestion(){deadline=0;imageReady=false;imageError=false}
 function question(){
  if(state.index>=state.questions.length){phase='result';return result()}
  imageReady=false;imageError=false;
  const q=state.questions[state.index],answered=state.answered,elapsed=answered?0:deadline?Math.max(0,Math.ceil((deadline-Date.now())/1000)):settings.time;
- root.innerHTML='<section class="play-area cinema-area">'+back()+'<h2 class="game-title">'+t('cinema')+'</h2><div class="play-panel cinema-panel"><div class="round-header"><span>'+t('cinemaQuestion')+' '+(state.index+1)+' / '+state.questions.length+'</span><span>'+t('score')+' <strong>'+state.correct+'</strong></span>'+(settings.time?'<span class="clock" id="cinema-clock">'+elapsed+'s</span>':'')+'</div><div class="cinema-frame"><img id="frame" referrerpolicy="no-referrer" alt="'+t('cinemaFrame')+'"><div id="frame-status" class="frame-status" role="status">'+t('cinemaLoading')+'</div></div><div class="cinema-options">'+q.options.map((o,i)=>'<button class="action secondary cinema-option '+(answered?(o.id===q.id?'right':o.id===state.selected?'wrong':''):'')+'" data-index="'+i+'" '+(answered||!imageReady?'disabled':'')+'>'+esc(o.title)+'</button>').join('')+'</div>'+(answered?'<div class="cinema-feedback" role="status"><strong>'+t(state.selected===q.id?'cinemaCorrect':'cinemaWrong')+'</strong><span>'+esc(q.title)+' · '+esc(q.year)+'</span></div><button id="next" class="action wide">'+t('cinemaNext')+'</button><p class="muted cinema-credit"><a class="cinema-link" href="'+esc(q.source)+'" target="_blank" rel="noopener noreferrer">'+esc(q.author)+'</a>'+(q.license?' · <a class="cinema-link" href="'+esc(q.licenseURL)+'" target="_blank" rel="noopener noreferrer">'+esc(q.license)+'</a>':'')+'</p>':'<button id="skip" class="action secondary wide end-round" '+(!imageReady?'disabled':'')+'>'+t('skip')+'</button>')+'</div>'+(!q.license?tmdbCredits():'')+'</section>';
+ root.innerHTML='<section class="play-area cinema-area">'+back()+'<h2 class="game-title">'+t('cinema')+'</h2><div class="play-panel cinema-panel"><div class="round-header"><span>'+t('cinemaQuestion')+' '+(state.index+1)+' / '+state.questions.length+'</span><span>'+t('score')+' <strong>'+state.correct+'</strong></span>'+(settings.time?'<span class="clock" id="cinema-clock">'+elapsed+'s</span>':'')+'</div><div class="cinema-frame"><img id="frame" referrerpolicy="no-referrer" alt="'+t('cinemaFrame')+'"><div id="frame-status" class="frame-status" role="status">'+t('cinemaLoading')+'</div></div><div class="cinema-options">'+q.options.map((o,i)=>'<button class="action secondary cinema-option '+(answered?(o.id===q.id?'right':o.id===state.selected?'wrong':''):'')+'" data-index="'+i+'" '+(answered||!imageReady?'disabled':'')+'>'+esc(o.title)+'</button>').join('')+'</div>'+(answered?'<div class="cinema-feedback" role="status"><strong>'+t(state.selected===q.id?'cinemaCorrect':'cinemaWrong')+'</strong><span>'+esc(q.title)+' · '+esc(q.year)+'</span></div><button id="next" class="action wide">'+t('cinemaNext')+'</button><p class="muted cinema-credit"><a class="cinema-link" href="'+esc(q.source)+'" target="_blank" rel="noopener noreferrer">'+esc(q.author)+'</a>'+(q.license?' · <a class="cinema-link" href="'+esc(q.licenseURL)+'" target="_blank" rel="noopener noreferrer">'+esc(q.license)+'</a>':'')+'</p>':'<button id="skip" class="action secondary wide end-round" '+(!imageReady?'disabled':'')+'>'+t('skip')+'</button>')+'</div>'+(!q.license?tmdbCredits():'')+(storageError?'<p class="cinema-error" role="status">'+t('cinemaStorageError')+'</p>':'')+'</section>';
  const image=find('frame'),status=find('frame-status');let didLoad=false;
  const loaded=()=>{if(didLoad||!active||find('frame')!==image)return;didLoad=true;imageReady=true;imageError=false;status.hidden=true;if(answered)return;root.querySelectorAll('.cinema-option').forEach(b=>b.disabled=false);find('skip').disabled=false;if(settings.time){deadline ||= Date.now()+settings.time*1000;tick();if(!state.answered)timer=setInterval(tick,200)}};
  const failed=()=>{if(!active||find('frame')!==image)return;stop();imageReady=false;imageError=true;deadline=0;status.hidden=false;status.textContent=t('cinemaImageError');if(!answered){root.querySelectorAll('.cinema-option').forEach(b=>b.disabled=true);const btn=find('skip');btn.disabled=false;btn.textContent=t('cinemaSkipBroken');btn.onclick=()=>{state=skipUnavailable(state);resetQuestion();render()}}};
