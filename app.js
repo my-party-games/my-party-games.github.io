@@ -1,38 +1,93 @@
 import {games} from './game-registry.js';
-import {translate,getLanguage,saveLanguage,languages} from './i18n.js';
+import {translate,getLanguage,saveLanguage,languages} from './i18n.js?v=0.2';
 import {wordDeck} from './words.js';
-import {createRound,remaining,isFinished,advance} from './round-engine.js';
+import {remaining} from './round-engine.js';
+import {createMatch,startTurn,standings,answerMatch,turnFinished,finishTurn,saveMatch,loadMatch} from './match-engine.js';
 const app=document.querySelector('#app'),select=document.querySelector('#language');
-let lang=getLanguage(),timer=null,round=null,current=null,stage='setup',duration=60;
+let lang=getLanguage(),timer=null,current=null,match=null,storageOK=true,draft=null;
+const memory=new Map();
 const t=key=>translate(lang,key);
+const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stopTimer=()=>{clearInterval(timer);timer=null};
 function chrome(){document.documentElement.lang=lang;select.value=lang;document.querySelector('#language-label').textContent=t('language');document.querySelector('#footer-text').textContent=t('footer')}
-function escapeText(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const back=()=>'<a class="back" href="#home">← '+t('back')+'</a>';
+function persist(){if(current){memory.set(current.id,match);storageOK=saveMatch(current.id,match)}}
 function menu(){
  app.innerHTML='<section class="hero"><p class="eyebrow">PartyGames</p><h1>'+t('hero')+'</h1><p>'+t('intro')+'</p></section><h2>'+t('games')+'</h2><section class="game-grid">'+games.map(g=>{
  const content='<div class="art" aria-hidden="true">'+g.icon+'</div><h2>'+t(g.title)+'</h2><p>'+t(g.description)+'</p><div class="card-meta">'+t(g.players)+'</div><div class="card-action">'+t(g.mode==='planned'?'soon':'play')+'<span aria-hidden="true">'+(g.mode==='planned'?'⋯':'→')+'</span></div>';
  return '<a class="game-card '+g.style+(g.mode==='planned'?' planned':'')+'" href="#'+g.id+'">'+content+'</a>';
  }).join('')+'</section>';
 }
+const defaultName=(mode,index)=>t(mode==='teams'?'team':'player')+' '+(index+1);
+const defaultDraft=()=>({mode:'teams',count:2,names:[],target:60,duration:60});
 function setup(){
- app.innerHTML='<section class="play-area">'+back()+'<h1>'+t(current.title)+'</h1><p class="description">'+t(current.rules)+'</p><div class="play-panel">'+(current.mode==='planned'?'<p>'+t('planned')+'</p>':'<label class="field">'+t('duration')+'<select id="duration">'+[30,60,90,120].map(s=>'<option value="'+s+'"'+(s===duration?' selected':'')+'>'+s+' '+t('seconds')+'</option>').join('')+'</select></label><button class="action wide" id="start">'+t('start')+'</button>')+'</div></section>';
- if(current.mode==='timed'){app.querySelector('#duration').onchange=e=>duration=Number(e.target.value);app.querySelector('#start').onclick=start}
+ if(current.mode==='planned'){app.innerHTML='<section class="play-area">'+back()+'<h1>'+t(current.title)+'</h1><p class="description">'+t(current.rules)+'</p><div class="play-panel"><p>'+t('planned')+'</p></div></section>';return}
+ draft??=defaultDraft();
+ const {mode,count,names,duration,target}=draft,min=mode==='teams'?2:3,max=mode==='teams'?6:20;
+ const nameFields=Array.from({length:count},(_,i)=>'<label class="name-field"><span>'+esc(defaultName(mode,i))+'</span><input id="name-'+i+'" maxlength="40" type="text" placeholder="'+esc(defaultName(mode,i))+'" value="'+esc(names[i]??'')+'"></label>').join('');
+ app.innerHTML='<section class="play-area">'+back()+'<h1>'+t(current.title)+'</h1><p class="description">'+t(current.rules)+'</p><form class="play-panel" id="settings"><label class="field">'+t('matchMode')+'<select id="mode"><option value="teams"'+(mode==='teams'?' selected':'')+'>'+t('teamMode')+'</option><option value="individual"'+(mode==='individual'?' selected':'')+'>'+t('individualMode')+'</option></select></label><p class="muted rule-note">'+t(mode==='teams'?'teamRule':'individualRule')+' '+t('matchRule')+'</p><label class="field">'+t(mode==='teams'?'teamCount':'playerCount')+'<select id="count">'+Array.from({length:max-min+1},(_,i)=>min+i).map(n=>'<option value="'+n+'"'+(n===count?' selected':'')+'>'+n+'</option>').join('')+'</select></label><div class="name-grid">'+nameFields+'</div><div class="settings-grid"><label class="field">'+t('target')+'<input type="number" id="target" min="1" max="999" step="1" required value="'+target+'"></label><label class="field">'+t('duration')+'<select id="duration">'+[30,60,90,120].map(s=>'<option value="'+s+'"'+(s===duration?' selected':'')+'>'+s+' '+t('seconds')+'</option>').join('')+'</select></label></div><button class="action wide" type="submit">'+t('createMatch')+'</button></form></section>';
+ const el=id=>app.querySelector('#'+id);
+ function capture(){draft.names=Array.from({length:count},(_,i)=>el('name-'+i).value);draft.duration=Number(el('duration').value);draft.target=Number(el('target').value)||60}
+ el('mode').onchange=()=>{capture();draft.mode=el('mode').value;draft.count=draft.mode==='teams'?2:3;draft.names=[];setup()};
+ el('count').onchange=()=>{capture();draft.count=Number(el('count').value);setup()};
+ el('settings').onsubmit=e=>{e.preventDefault();capture();match=createMatch({mode:draft.mode,names:draft.names.map((name,i)=>name.trim()||defaultName(draft.mode,i)),target:draft.target,duration:draft.duration});draft=null;persist();lobby()};
 }
-function start(){round=createRound(wordDeck(lang),duration);stage='active';active();timer=setInterval(tick,200)}
+function leaderboard(){
+ const rows=standings(match),markup=rows.map((p,i)=>{
+ const rank=rows.findIndex(x=>x.score===p.score)+1;
+ const isWinner=match.winners.includes(p.id),active=p.id===match.turn&&!match.winners.length;
+ return '<tr class="'+(isWinner?'winner-row':active?'active-row':'')+'"><td class="rank">'+rank+'</td><td><span class="participant"><span class="team-dot" style="--team-color:var(--team-'+(p.id%6)+')"></span><span>'+esc(p.name)+'</span>'+(isWinner?'<span aria-label="'+t('winner')+'"> 🏆</span>':'')+'</span><span class="score-track"><i style="width:'+Math.min(100,p.score/match.target*100)+'%"></i></span></td><td class="number">'+p.score+'</td></tr>';
+ }).join('');
+ return '<section class="ranking"><div class="ranking-heading"><h2>'+t('leaderboard')+'</h2><span class="target-pill">'+t('goal')+': '+match.target+'</span></div><table><thead><tr><th scope="col">'+t('place')+'</th><th scope="col">'+t(match.mode==='teams'?'team':'player')+'</th><th scope="col" class="number">'+t('score')+'</th></tr></thead><tbody>'+markup+'</tbody></table><p class="muted storage-notice">'+t(storageOK?'saved':'notSaved')+'</p></section>';
+}
+function history(){
+ if(!match.history.length)return '';
+ return '<details class="history"><summary>'+t('roundHistory')+' · '+match.history.length+'</summary><div class="history-list">'+match.history.slice().reverse().map((r,i)=>{
+ const earned=r.points.map((p,j)=>p?esc(match.participants[j].name)+' +'+p:'').filter(Boolean).join(' · ');
+ return '<div class="history-item"><strong>'+t('roundNumber')+' '+(match.history.length-i)+' · '+esc(match.participants[r.turn].name)+'</strong><span>'+t('turnScore')+': '+r.correct+' · '+t('skipped')+': '+r.skipped+'</span>'+(earned?'<span>'+earned+'</span>':'')+'</div>';
+ }).join('')+'</div></details>';
+}
+function lobby(){
+ stopTimer();const last=match.history.at(-1),winner=match.winners.length>0,actor=match.participants[match.turn];
+ const result=last?'<div class="last-round"><span>'+t('result')+' · '+esc(match.participants[last.turn].name)+'</span><strong>+'+last.correct+'</strong><span>'+t('skipped')+': '+last.skipped+'</span></div>':'';
+ const headline=winner?'<div class="victory"><div class="trophy" aria-hidden="true">🏆</div><p>'+t('winHint')+'</p><h1>'+t(match.winners.length===1?'winner':'winners')+': '+match.winners.map(i=>esc(match.participants[i].name)).join(' · ')+'</h1></div>':'<div class="turn-ready"><p class="eyebrow">'+t('roundNumber')+' '+(match.history.length+1)+'</p><h1>'+t(last?'nextTurn':'currentTurn')+': '+esc(actor.name)+'</h1><p class="description">'+t('turnReady')+'</p></div>';
+ app.innerHTML='<section class="play-area">'+back()+'<h2 class="game-title">'+t(current.title)+'</h2><div class="play-panel">'+result+headline+(winner?'':'<button class="action wide end-round" id="start">'+t('startTurn')+'</button>')+'</div><div class="play-panel">'+leaderboard()+history()+'</div><button class="action secondary wide end-round" id="reset">'+t('newMatch')+'</button></section>';
+ app.querySelector('#reset').onclick=()=>{if(confirm(t('resetConfirm'))){match=null;draft=defaultDraft();persist();setup()}};
+ if(!winner)app.querySelector('#start').onclick=()=>{match=startTurn(match,wordDeck(lang));persist();active()};
+}
+function finish(){if(!match?.round)return;stopTimer();match=finishTurn(match);persist();lobby()}
 function tick(){
- if(stage!=='active')return;
- if(isFinished(round)){finish();return}
- const left=remaining(round),clock=app.querySelector('#clock'),bar=app.querySelector('#bar');
- if(clock)clock.textContent=left+'s';if(bar)bar.style.width=(left/round.duration*100)+'%';
+ if(!match?.round)return;
+ if(turnFinished(match)){finish();return}
+ const left=remaining(match.round),clock=app.querySelector('#clock'),bar=app.querySelector('#bar');
+ if(clock)clock.textContent=left+'s';if(bar)bar.style.width=(left/match.round.duration*100)+'%';
 }
-function answer(correct){if(stage!=='active')return;if(isFinished(round)){finish();return}round=advance(round,correct);if(isFinished(round)){finish();return}app.querySelector('#word').textContent=round.deck[round.index];app.querySelector('#score').textContent=round.correct}
+function answer(correct){
+ if(!match?.round)return;
+ if(turnFinished(match)){finish();return}
+ const guesser=app.querySelector('#guesser');
+ const next=answerMatch(match,correct,guesser&&guesser.value!==''?Number(guesser.value):null);
+ if(next===match)return;
+ match=next;persist();if(turnFinished(match)){finish();return}
+ app.querySelector('#word').textContent=match.round.deck[match.round.index];app.querySelector('#score').textContent=match.round.correct;
+ if(guesser){guesser.value='';app.querySelector('#correct').disabled=true}
+ app.querySelector('#live-ranking').innerHTML=leaderboard();
+}
 function active(){
- app.innerHTML='<section class="play-area">'+back()+'<h2>'+t(current.title)+'</h2><div class="play-panel"><div class="round-header"><span>'+t('score')+' <strong id="score">'+round.correct+'</strong></span><span class="clock" id="clock" aria-label="'+t('remaining')+'">'+remaining(round)+'s</span></div><div class="progress" aria-hidden="true"><span id="bar"></span></div><div class="word" id="word" aria-live="polite">'+escapeText(round.deck[round.index]??'')+'</div><div class="controls"><button id="skip" class="action secondary">'+t('skip')+'</button><button id="correct" class="action">'+t('correct')+'</button></div><button id="finish" class="action secondary wide end-round">'+t('finish')+'</button></div></section>';
- app.querySelector('#skip').onclick=()=>answer(false);app.querySelector('#correct').onclick=()=>answer(true);app.querySelector('#finish').onclick=finish;tick()
+ stopTimer();if(turnFinished(match)){finish();return}
+ const actor=match.participants[match.turn],individual=match.mode==='individual',round=match.round;
+ const guessers=individual?'<label class="field guess-field">'+t('guesser')+'<select id="guesser"><option value="">'+t('chooseGuesser')+'</option>'+match.participants.filter(p=>p.id!==actor.id).map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select></label>':'';
+ app.innerHTML='<section class="play-area">'+back()+'<h2 class="game-title">'+t(current.title)+'</h2><div class="play-panel"><p class="eyebrow">'+t('roundNumber')+' '+(match.history.length+1)+' · '+esc(actor.name)+'</p><div class="round-header"><span>'+t('turnScore')+' <strong id="score">'+round.correct+'</strong></span><span class="clock" id="clock" aria-label="'+t('remaining')+'">'+remaining(round)+'s</span></div><div class="progress" aria-hidden="true"><span id="bar"></span></div><div class="word" id="word" aria-live="polite">'+esc(round.deck[round.index])+'</div>'+guessers+'<div class="controls"><button id="skip" class="action secondary">'+t('skip')+'</button><button id="correct" class="action"'+(individual?' disabled':'')+'>'+t('correct')+'</button></div><button id="finish" class="action secondary wide end-round">'+t('finish')+'</button></div><div class="play-panel" id="live-ranking">'+leaderboard()+'</div></section>';
+ if(individual)app.querySelector('#guesser').onchange=e=>app.querySelector('#correct').disabled=e.target.value==='';
+ app.querySelector('#skip').onclick=()=>answer(false);app.querySelector('#correct').onclick=()=>answer(true);app.querySelector('#finish').onclick=finish;tick();if(match?.round)timer=setInterval(tick,200);
 }
-function finish(){stopTimer();stage='result';result()}
-function result(){app.innerHTML='<section class="play-area">'+back()+'<div class="play-panel"><h1>'+t('result')+'</h1><p class="description">'+t('score')+'</p><div class="score">'+round.correct+'</div><p>'+t('skipped')+': '+round.skipped+'</p>'+(round.index>=round.deck.length?'<p>'+t('deckEmpty')+'</p>':'')+'<p class="description">'+t('pass')+'</p><button class="action wide end-round" id="again">'+t('again')+'</button></div></section>';app.querySelector('#again').onclick=()=>{round=null;stage='setup';setup()}}
-function route(){stopTimer();round=null;stage='setup';current=games.find(g=>g.id===location.hash.slice(1));chrome();if(current)setup();else menu();window.scrollTo(0,0)}
+function route(){
+ stopTimer();const next=games.find(g=>g.id===location.hash.slice(1));
+ if(current?.id!==next?.id){
+  if(match?.round){match=finishTurn(match);persist()}
+  current=next;draft=null;match=current?(memory.has(current.id)?memory.get(current.id):loadMatch(current.id)):null;
+ }
+ chrome();if(!current)menu();else if(!match||current.mode==='planned')setup();else if(match.round)active();else lobby();window.scrollTo(0,0);
+}
 select.addEventListener('change',()=>{if(!languages.includes(select.value))return;lang=select.value;saveLanguage(lang);route()});
 window.addEventListener('hashchange',route);route();
