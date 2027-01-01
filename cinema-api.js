@@ -40,7 +40,7 @@ export function buildCinemaParams({lang,media='any',genre='any',period='any',yea
  if(upper)params['primary_release_date.lte']=upper;
  return params;
 }
-export async function fetchFilmPool({credential,lang,media='any',genre='any',period='any',yearFrom,yearTo,release='released',category='mixed',count,signal,fetcher=fetch,now=new Date(),rng=Math.random}){
+export async function fetchFilmPool({credential,lang,media='any',genre='any',period='any',yearFrom,yearTo,release='released',category='mixed',count,signal,fetcher=fetch,now=new Date(),rng=Math.random,excludeIds=[],allowPartial=false,maxPages=4}){
  const params=buildCinemaParams({lang,media,genre,period,yearFrom,yearTo,release,category,now});
  const key=credential.trim();
  const request=async(path,params={})=>{
@@ -52,9 +52,9 @@ export async function fetchFilmPool({credential,lang,media='any',genre='any',per
   if(!response.ok){const error=new Error(response.status===401||response.status===403?'authError':response.status===429?'rateError':'apiError');error.status=response.status;throw error}
   return response.json();
  };
- const candidates=[],titles=new Set(),ids=new Set();
+ const candidates=[],titles=new Set(),ids=new Set(excludeIds);
  const lower=params['primary_release_date.gte'],upper=params['primary_release_date.lte'];
- for(let page=1;page<=4;page++){
+ for(let page=1;page<=Math.min(20,maxPages);page++){
   const data=await request('/discover/movie',{...params,page});
   for(const item of data.results??[]){
    const title=item.title?.trim(),date=item.release_date;
@@ -84,6 +84,6 @@ export async function fetchFilmPool({credential,lang,media='any',genre='any',per
   }));
   pool.push(...batch.filter(Boolean));
  }
- if(pool.length<Math.max(4,count))throw new Error('notEnough');
+ if(pool.length<(allowPartial?4:Math.max(4,count)))throw new Error('notEnough');
  return pool;
 }
