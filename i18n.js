@@ -95,3 +95,11 @@ uk:{telephone:'Зіпсований телефон',telephoneDesc:'Пишіть 
 de:{telephone:'Stille Post mit Bildern',telephoneDesc:'Schreibt Sätze, zeichnet mit dem Finger und schaut, wie sich die Geschichte verändert.',telephonePlayers:'3–12 Spieler'},
 en:{telephone:'Drawing Telephone',telephoneDesc:'Write sentences, draw with your finger and watch the story change.',telephonePlayers:'3–12 players'}};
 for(const lang of languages)Object.assign(dictionary[lang],telephoneTranslations[lang]);
+
+const nostalgiaTranslations={
+ ru:{nostalgia:'Назад в прошлое',nostalgiaDesc:'Вспомни 90-е и 2000-е: игры, технику, кино, музыку и детство.',nostalgiaPlayers:'1+ игроков · команды'},
+ uk:{nostalgia:'Назад у минуле',nostalgiaDesc:'Згадай 90-ті й 2000-ні: ігри, техніку, кіно, музику й дитинство.',nostalgiaPlayers:'1+ гравців · команди'},
+ de:{nostalgia:'Zurück in die Vergangenheit',nostalgiaDesc:'Erinnere dich an die 90er und 2000er: Spiele, Technik, Filme, Musik und Kindheit.',nostalgiaPlayers:'1+ Spielende · Teams'},
+ en:{nostalgia:'Back in time',nostalgiaDesc:'Rediscover the 90s and 2000s: games, technology, films, music and childhood.',nostalgiaPlayers:'1+ players · teams'}
+};
+for(const lang of languages)Object.assign(dictionary[lang],nostalgiaTranslations[lang]);
