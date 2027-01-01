@@ -50,3 +50,6 @@ TMDB mode supports release status (released by today by default, upcoming only, 
 
 ## Version 0.5.2 — Remember TMDB key
 Optional, unchecked-by-default browser-local persistence of a user-entered TMDB credential after a successful game start. On the next visit, the saved credential automatically selects TMDB and fills the password field; unchecking immediately removes it. No credential is hardcoded, committed, or sent anywhere except TMDB. LocalStorage is not encrypted; use on personal devices only.
+
+## Version 0.5.3 — Open answer cinema mode
+Alongside multiple choice, the host can choose the harder open-answer mode: no answer options are rendered, players give oral guesses, and the host reveals the title only by pressing a button. A timer ending never reveals an open answer automatically. After revelation the host manually marks correct (+1) or not guessed (0); repeat for the next still. The existing multiple-choice behavior is unchanged.
