@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>PartyGames</title>
+  <rect x="3" y="3" width="58" height="58" rx="17" fill="#d8f676"/>
+  <path d="M32 9 Q35 27 55 32 Q35 37 32 55 Q29 37 9 32 Q29 27 32 9Z" fill="#141622"/>
+</svg>
