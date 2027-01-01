@@ -1,1 +1,1 @@
-{"name":"party-games","version":"0.5.2","private":true,"type":"module","scripts":{"test":"node --test"}}
+{"name":"party-games","version":"0.5.3","private":true,"type":"module","scripts":{"test":"node --test"}}
