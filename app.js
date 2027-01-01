@@ -1,8 +1,8 @@
 import {games} from './game-registry.js';
-import {translate,getLanguage,saveLanguage,languages} from './i18n.js?v=0.2';
+import {translate,getLanguage,saveLanguage,languages} from './i18n.js?v=0.2.1';
 import {wordDeck} from './words.js';
 import {remaining} from './round-engine.js';
-import {createMatch,startTurn,standings,answerMatch,turnFinished,finishTurn,saveMatch,loadMatch} from './match-engine.js';
+import {createMatch,startTurn,standings,answerMatch,turnFinished,finishTurn,saveMatch,loadMatch} from './match-engine.js?v=0.2.1';
 const app=document.querySelector('#app'),select=document.querySelector('#language');
 let lang=getLanguage(),timer=null,current=null,match=null,storageOK=true,draft=null;
 const memory=new Map();
@@ -65,20 +65,16 @@ function tick(){
 function answer(correct){
  if(!match?.round)return;
  if(turnFinished(match)){finish();return}
- const guesser=app.querySelector('#guesser');
- const next=answerMatch(match,correct,guesser&&guesser.value!==''?Number(guesser.value):null);
+ const next=answerMatch(match,correct);
  if(next===match)return;
  match=next;persist();if(turnFinished(match)){finish();return}
  app.querySelector('#word').textContent=match.round.deck[match.round.index];app.querySelector('#score').textContent=match.round.correct;
- if(guesser){guesser.value='';app.querySelector('#correct').disabled=true}
  app.querySelector('#live-ranking').innerHTML=leaderboard();
 }
 function active(){
  stopTimer();if(turnFinished(match)){finish();return}
- const actor=match.participants[match.turn],individual=match.mode==='individual',round=match.round;
- const guessers=individual?'<label class="field guess-field">'+t('guesser')+'<select id="guesser"><option value="">'+t('chooseGuesser')+'</option>'+match.participants.filter(p=>p.id!==actor.id).map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select></label>':'';
- app.innerHTML='<section class="play-area">'+back()+'<h2 class="game-title">'+t(current.title)+'</h2><div class="play-panel"><p class="eyebrow">'+t('roundNumber')+' '+(match.history.length+1)+' · '+esc(actor.name)+'</p><div class="round-header"><span>'+t('turnScore')+' <strong id="score">'+round.correct+'</strong></span><span class="clock" id="clock" aria-label="'+t('remaining')+'">'+remaining(round)+'s</span></div><div class="progress" aria-hidden="true"><span id="bar"></span></div><div class="word" id="word" aria-live="polite">'+esc(round.deck[round.index])+'</div>'+guessers+'<div class="controls"><button id="skip" class="action secondary">'+t('skip')+'</button><button id="correct" class="action"'+(individual?' disabled':'')+'>'+t('correct')+'</button></div><button id="finish" class="action secondary wide end-round">'+t('finish')+'</button></div><div class="play-panel" id="live-ranking">'+leaderboard()+'</div></section>';
- if(individual)app.querySelector('#guesser').onchange=e=>app.querySelector('#correct').disabled=e.target.value==='';
+ const actor=match.participants[match.turn],round=match.round;
+ app.innerHTML='<section class="play-area">'+back()+'<h2 class="game-title">'+t(current.title)+'</h2><div class="play-panel"><p class="eyebrow">'+t('roundNumber')+' '+(match.history.length+1)+' · '+esc(actor.name)+'</p><div class="round-header"><span>'+t('turnScore')+' <strong id="score">'+round.correct+'</strong></span><span class="clock" id="clock" aria-label="'+t('remaining')+'">'+remaining(round)+'s</span></div><div class="progress" aria-hidden="true"><span id="bar"></span></div><div class="word" id="word" aria-live="polite">'+esc(round.deck[round.index])+'</div><div class="controls"><button id="skip" class="action secondary">'+t('skip')+'</button><button id="correct" class="action">'+t('correct')+'</button></div><button id="finish" class="action secondary wide end-round">'+t('finish')+'</button></div><div class="play-panel" id="live-ranking">'+leaderboard()+'</div></section>';
  app.querySelector('#skip').onclick=()=>answer(false);app.querySelector('#correct').onclick=()=>answer(true);app.querySelector('#finish').onclick=finish;tick();if(match?.round)timer=setInterval(tick,200);
 }
 function route(){

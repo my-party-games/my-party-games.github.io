@@ -15,12 +15,11 @@ export function standings(match,includePending=true){
   .sort((a,b)=>b.score-a.score||a.id-b.id);
 }
 export function targetReached(match){return standings(match).some(p=>p.score>=match.target)}
-export function answerMatch(match,correct,guesser=null,now=Date.now()){
- const {round,turn,mode}=match;
+export function answerMatch(match,correct,now=Date.now()){
+ const {round,turn}=match;
  if(!round||isFinished(round,now)||targetReached(match))return match;
- if(correct&&mode==='individual'&&(!Number.isInteger(guesser)||guesser<0||guesser>=match.participants.length||guesser===turn))return match;
  const next=advance(round,correct,now),points=[...round.points];
- if(correct){points[turn]++;if(mode==='individual')points[guesser]++}
+ if(correct)points[turn]++;
  return {...match,round:{...next,points}};
 }
 export function turnFinished(match,now=Date.now()){return Boolean(match.round&&(isFinished(match.round,now)||targetReached(match)))}
